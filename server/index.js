@@ -12,7 +12,7 @@ import {
   privateUser, publicProfile, userById, userByName, upgradeLevels, capacityOf, levelFromXp,
   statsOf, achievementsOf, dailyAmount, validSpecies, petCount,
 } from './players.js';
-import { playGame } from './games.js';
+import { playGame, activeRound } from './games.js';
 import {
   hashPassword, verifyPassword, createSession, destroySession, sessionUser, parseCookies,
   cookieHeader, SESSION_COOKIE, SESSION_MS,
@@ -133,6 +133,11 @@ route('POST', '/api/games/:id', (ctx) => {
     const result = await playGame(q, await userById(q, u0.id), ctx.params.id, ctx.body);
     return { result, me: await privateUser(q, await userById(q, u0.id)) };
   });
+});
+
+route('GET', '/api/games/:id/state', async (ctx) => {
+  const u = requireUser(ctx);
+  return activeRound(db, u.id, ctx.params.id);
 });
 
 /* ---------- inventory ---------- */
@@ -270,7 +275,8 @@ route('GET', '/api/feed', async (ctx) => {
     db.one('SELECT COUNT(*) AS n FROM pets'),
     db.all(`SELECT r.game, r.bet, r.payout, r.created_at, u.username, u.avatar_species, u.avatar_color, u.aura
             FROM rounds r JOIN users u ON u.id = r.user_id
-            WHERE r.payout > r.bet ORDER BY r.id DESC LIMIT 10`),
+            WHERE r.payout > r.bet AND r.game IN ('dice', 'coinflip', 'upgrader', 'mines', 'blackjack')
+            ORDER BY r.id DESC LIMIT 10`),
   ]);
   return {
     drops, totals: { ...totals, hatched: hatched.n },

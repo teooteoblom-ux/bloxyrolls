@@ -3,12 +3,12 @@ import { petSVG, gameArt, icon, gemIcon } from '../art.js';
 import { button, gems, rarityChip, skeletonCards, skeletonRows, avatar } from '../ui.js';
 
 export const GAMES = [
-  { id: 'rush', name: 'Gem Rush', tag: 'Up to 1000×', desc: 'Set your cash-out, then watch the multiplier climb before it crashes.' },
-  { id: 'hatch', name: 'Pet Collection', tag: 'Collect pets', desc: 'Crack open eggs to hatch Huge, Titanic and Gargantuan pets.' },
-  { id: 'drops', name: 'Lucky Drops', tag: 'Up to 170×', desc: 'Drop a gem through the pegs and see where it lands.' },
-  { id: 'clash', name: 'Crystal Clash', tag: '1.96× · 50/50', desc: 'Back the violet or azure crystal in a head-to-head clash.' },
-  { id: 'mystery', name: 'Mystery Rewards', tag: 'Up to 5×', desc: 'Spin the prize wheel for a mystery multiplier.' },
-];
+  { id: 'dice', name: 'Color Dice', tag: 'Up to 5.82×', desc: 'Pick up to five colors and roll the die. Fewer colors means a bigger payout.' },
+  { id: 'coinflip', name: 'Coinflip', tag: '1.96× · 50/50', desc: 'Call heads or tails and flip the coin.' },
+  { id: 'upgrader', name: 'Upgrader', tag: 'Upgrade pets', desc: 'Stake your pets for a chance to turn them into a far rarer one.' },
+  { id: 'mines', name: 'Mines', tag: 'Cash out any time', desc: 'Open gem tiles to grow your multiplier. Avoid the mines and cash out in time.' },
+  { id: 'blackjack', name: 'Blackjack', tag: '3:2 Blackjack', desc: 'Beat the dealer to 21 without going bust.' },
+]
 
 export function gameCard(g, { big = false } = {}) {
   return `<a class="game-card ${big ? 'game-card-big' : ''}" href="#/games/${g.id}">
@@ -22,13 +22,14 @@ export function gameCard(g, { big = false } = {}) {
 }
 
 const GAME_META = {
-  rush: { sub: 'Cash out in time', icon: 'rocket' },
-  hatch: { sub: 'Hatch rare pets', icon: 'egg' },
-  drops: { sub: 'Drop the gem', icon: 'gem' },
-  clash: { sub: 'Pick your crystal', icon: 'bolt' },
-  mystery: { sub: 'Spin the wheel', icon: 'gift' },
-};
-const gameName = (id) => GAMES.find((g) => g.id === id)?.name || id;
+  dice: { sub: 'Pick your colors', icon: 'dice' },
+  coinflip: { sub: 'Flip a coin', icon: 'coin' },
+  upgrader: { sub: 'Upgrade your pets', icon: 'upgrade' },
+  mines: { sub: 'Avoid the mines', icon: 'bomb' },
+  blackjack: { sub: 'Beat the dealer', icon: 'cards' },
+  hatch: { sub: 'Hatch eggs', icon: 'egg' },
+}
+const gameName = (id) => GAMES.find((g) => g.id === id)?.name || ({ hatch: 'Eggs' })[id] || id;
 function ago(t) {
   const s = Math.max(1, Math.round((Date.now() - t) / 1000));
   if (s < 60) return `${s}s ago`;

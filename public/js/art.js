@@ -161,6 +161,10 @@ const ICONS = {
   wallet: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13.5h.01',
   sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
   chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
+  dice: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',
+  coin: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM10 9v6M14 9v6M10 12h4',
+  bomb: 'M10.5 21a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 9l2-2M17.5 7l1-1M20 3v2M22 5h-2M19.5 4.5l1-1',
+  cards: 'M4 6.5 12 4l4 14-8 2.5zM15 4.3l3.6-.8a1 1 0 0 1 1.2.8l2.1 11.5M8 10h.01',
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
   clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
@@ -170,7 +174,7 @@ export const icon = (name, size = 20) =>
   `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.star}"/></svg>`;
 
 /* ---------- game artwork ---------- */
-const TALL_X = { rush: 125, drops: 70, clash: 70, hatch: 70, mystery: 70 };
+const TALL_X = { dice: 70, coinflip: 70, upgrader: 70, mines: 70, blackjack: 70, hatch: 70 };
 /** Game artwork. `tall` crops it for portrait cards (Top Games). */
 export function gameArt(id, { tall = false } = {}) {
   const bg = nid('ga'), gl = nid('gl'), c1 = nid('gc');
@@ -183,27 +187,61 @@ export function gameArt(id, { tall = false } = {}) {
   </defs>
   <rect x="0" y="-60" width="400" height="460" fill="url(#${bg})"/>${inner}</svg>`;
   const grid = Array.from({ length: 9 }, (_, i) => `<path d="M${i * 50} 0V240M0 ${i * 30}H400" stroke="#fff" stroke-opacity=".04"/>`).join('');
+  const cube = (x, y, w, top, left, right, pips) => {
+    const h = w * 0.5;
+    const pts = (arr) => arr.map(([a, b]) => `${x + a},${y + b}`).join(' ');
+    const dots = (pips || []).map(([px, py]) => `<ellipse cx="${x + px * w}" cy="${y + py * w}" rx="${w * 0.07}" ry="${w * 0.08}" fill="#fff"/>`).join('');
+    return `<g filter="url(#${gl})"><polygon points="${pts([[0, h / 2], [w / 2, 0], [w, h / 2], [w / 2, h]])}" fill="${top}"/>
+      <polygon points="${pts([[0, h / 2], [w / 2, h], [w / 2, h + w * 0.62], [0, h / 2 + w * 0.62]])}" fill="${left}"/>
+      <polygon points="${pts([[w, h / 2], [w / 2, h], [w / 2, h + w * 0.62], [w, h / 2 + w * 0.62]])}" fill="${right}"/>${dots}</g>`;
+  };
+  const chip = (cx, cy, r, face, ring, letter, ink) => `<g filter="url(#${gl})">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="${face}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.86}" fill="none" stroke="${ring}" stroke-width="${r * 0.16}" stroke-dasharray="${r * 0.32} ${r * 0.22}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.6}" fill="${ring}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.52}" fill="${face}" stroke="${ring}" stroke-width="${r * 0.05}" stroke-dasharray="${r * 0.1} ${r * 0.08}"/>
+    <text x="${cx}" y="${cy + r * 0.2}" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="${r * 0.62}" fill="${ink}">${letter}</text></g>`;
+  const card = (x, y, rot, rank, suit, color) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#${gl})">
+    <rect x="-46" y="-64" width="92" height="128" rx="10" fill="#F8F7FF" stroke="#1B1530" stroke-width="3"/>
+    <text x="-34" y="-36" font-family="Sora, sans-serif" font-weight="800" font-size="24" fill="${color}">${rank}</text>
+    <text x="-33" y="-14" font-size="18" fill="${color}">${suit}</text>
+    <text x="0" y="30" text-anchor="middle" font-size="58" fill="${color}">${suit}</text></g>`;
   switch (id) {
-    case 'rush':
-      return frame(`${grid}
-      <path d="M20 220 Q200 214 270 140 T370 30" fill="none" stroke="url(#${c1})" stroke-width="6" stroke-linecap="round" filter="url(#${gl})"/>
-      <path d="M20 220 Q200 214 270 140 T370 30 L370 240 L20 240Z" fill="#8B5CF6" opacity=".12"/>
-      <g transform="translate(352 14) rotate(35)" filter="url(#${gl})"><path d="M6 3 H30 L40 15 L18 40 L-4 15Z" fill="url(#${c1})"/><path d="M-4 15H40" stroke="#fff" stroke-opacity=".6"/></g>
-      <text class="wide-only" x="32" y="64" font-family="Sora, sans-serif" font-weight="800" font-size="44" fill="#fff">12.48×</text>
-      <text class="wide-only" x="34" y="90" font-family="Inter, sans-serif" font-size="14" fill="#C4B5FD" letter-spacing="2">CASH OUT</text>`, '#2A1B5C', '#0B0B12');
-    case 'drops': {
-      let pegs = '';
-      for (let r = 0; r < 7; r++) for (let i = 0; i <= r + 2; i++) pegs += `<circle cx="${200 + (i - (r + 2) / 2) * 34}" cy="${30 + r * 24}" r="4" fill="#fff" opacity=".8"/>`;
-      const cols = ['#FACC15', '#F97316', '#8B5CF6', '#3B82F6', '#3B82F6', '#8B5CF6', '#F97316', '#FACC15'];
-      const buckets = cols.map((c, i) => `<rect x="${200 + (i - 4) * 34 + 2}" y="198" width="30" height="22" rx="6" fill="${c}"/>`).join('');
-      return frame(`${pegs}${buckets}<circle cx="217" cy="106" r="10" fill="#FACC15" filter="url(#${gl})"/>`, '#14245A', '#0B0B12');
-    }
-    case 'clash':
+    case 'dice':
       return frame(`
-      <g filter="url(#${gl})"><path d="M110 40 L150 100 L110 200 L70 100Z" fill="#8B5CF6"/><path d="M110 40 L150 100 L110 120 L70 100Z" fill="#C4B5FD" opacity=".7"/></g>
-      <g filter="url(#${gl})"><path d="M290 40 L330 100 L290 200 L250 100Z" fill="#3B82F6"/><path d="M290 40 L330 100 L290 120 L250 100Z" fill="#93C5FD" opacity=".7"/></g>
-      <path d="M170 110 L196 96 L188 118 L232 104" stroke="#FACC15" stroke-width="5" fill="none" stroke-linejoin="round" filter="url(#${gl})"/>
-      <text class="wide-only" x="200" y="224" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="20" fill="#fff" opacity=".9">VS</text>`, '#221446', '#0B0B12');
+      ${cube(108, 72, 44, '#FCA5A5', '#EF4444', '#B91C1C', [[0.5, 0.25]])}
+      ${cube(236, 54, 40, '#C4B5FD', '#8B5CF6', '#6D28D9', [[0.35, 0.25], [0.65, 0.25]])}
+      ${cube(140, 92, 96, '#6EE7B7', '#10B981', '#047857', [[0.32, 0.25], [0.68, 0.25], [0.5, 0.14], [0.5, 0.36]])}
+      ${cube(232, 84, 82, '#FDBA74', '#F97316', '#C2410C', [[0.5, 0.25]])}
+      ${star4(96, 70, 7, '#FACC15')}${star4(320, 160, 6, '#fff', 0.8)}`, '#2B1A5C', '#0B0B12');
+    case 'coinflip':
+      return frame(`
+      <ellipse cx="200" cy="206" rx="120" ry="12" fill="#000" opacity=".35"/>
+      ${chip(176, 122, 74, '#16131F', '#F4F1FF', 'H', '#F4F1FF')}
+      ${chip(276, 96, 44, '#2563EB', '#DBEAFE', 'T', '#DBEAFE')}
+      ${star4(110, 64, 8, '#FACC15')}${star4(318, 170, 6, '#fff', 0.8)}`, '#1B2A66', '#0B0B12');
+    case 'upgrader':
+      return frame(`
+      <path d="M274 160 L274 96 L250 96 L292 44 L334 96 L310 96 L310 160Z" fill="#FACC15" filter="url(#${gl})"/>
+      <svg x="96" y="60" width="160" height="160" viewBox="0 0 120 120">${petSVG('glitch_slime', { rarity: 2 }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
+      <svg x="226" y="136" width="70" height="70" viewBox="0 0 120 120">${petSVG('sunny_bee', { rarity: 1 }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
+      ${star4(108, 70, 7, '#C4B5FD')}`, '#2A1660', '#0B0B12');
+    case 'mines':
+      return frame(`
+      <ellipse cx="200" cy="206" rx="120" ry="12" fill="#000" opacity=".35"/>
+      <g filter="url(#${gl})"><circle cx="262" cy="118" r="54" fill="#1E1B3A"/><circle cx="246" cy="100" r="14" fill="#fff" opacity=".18"/>
+        <rect x="270" y="56" width="22" height="16" rx="4" transform="rotate(30 281 64)" fill="#4B4870"/>
+        <path d="M290 54 Q300 36 312 40" stroke="#B7A57A" stroke-width="4" fill="none"/></g>
+      ${star4(316, 38, 12, '#FB923C')}${star4(316, 38, 6, '#FDE68A')}
+      <g filter="url(#${gl})"><path d="M110 96 L140 70 L208 70 L238 96 L174 176Z" fill="#38BDF8"/>
+        <path d="M110 96 L238 96 M140 70 L156 96 L174 70 L192 96 L208 70 M156 96 L174 176 L192 96" stroke="#E0F2FE" stroke-opacity=".7" stroke-width="2" fill="none"/>
+        <path d="M110 96 L140 70 L156 96Z" fill="#BAE6FD" opacity=".8"/></g>`, '#13285A', '#0B0B12');
+    case 'blackjack':
+      return frame(`
+      <ellipse cx="200" cy="210" rx="110" ry="12" fill="#000" opacity=".35"/>
+      ${card(160, 128, -10, 'A', '♠', '#1B1530')}
+      ${card(244, 112, 10, 'K', '♥', '#E11D48')}
+      ${star4(316, 54, 8, '#FACC15')}${star4(96, 176, 6, '#fff', 0.7)}`, '#2B1650', '#0B0B12');
     case 'hatch':
       return frame(`
       <ellipse cx="200" cy="206" rx="120" ry="14" fill="#000" opacity=".35"/>
@@ -212,14 +250,6 @@ export function gameArt(id, { tall = false } = {}) {
       <g filter="url(#${gl})"><path d="M200 40c-32 0-54 56-54 92a54 54 0 0 0 108 0c0-36-22-92-54-92z" fill="url(#${c1})"/></g>
       <path d="M152 132 l16 -10 14 12 16 -12 16 12 14 -12 18 10" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round" opacity=".85"/>
       ${star4(260, 60, 10, '#FACC15')}${star4(140, 70, 6, '#fff', 0.8)}${star4(250, 170, 5, '#fff', 0.7)}`, '#1E1A4F', '#0B0B12');
-    case 'mystery': {
-      const rays = Array.from({ length: 12 }, (_, i) => `<path d="M200 120 L${200 + Math.cos(i * Math.PI / 6) * 260} ${120 + Math.sin(i * Math.PI / 6) * 260} L${200 + Math.cos(i * Math.PI / 6 + 0.12) * 260} ${120 + Math.sin(i * Math.PI / 6 + 0.12) * 260}Z" fill="#FACC15" opacity=".07"/>`).join('');
-      return frame(`${rays}
-      <g filter="url(#${gl})"><rect x="140" y="98" width="120" height="86" rx="12" fill="#7C3AED"/><rect x="132" y="78" width="136" height="34" rx="10" fill="#A78BFA"/></g>
-      <rect x="190" y="78" width="20" height="106" fill="#FACC15"/>
-      <text x="200" y="158" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="40" fill="#fff">?</text>
-      ${star4(110, 60, 8, '#FACC15')}${star4(300, 70, 6, '#fff', 0.8)}${star4(290, 190, 5, '#FACC15', 0.8)}`, '#2B1650', '#0B0B12');
-    }
   }
   return frame('', '#1a1a2e', '#0B0B12');
 }

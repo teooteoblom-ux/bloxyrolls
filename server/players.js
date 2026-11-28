@@ -71,18 +71,26 @@ export async function publicProfile(q, u) {
  * Apply a finished round to the player. Must run inside tx().
  * `bet` has already been validated against the balance.
  */
-export async function settle(q, u, game, bet, payout, { streak = true } = {}) {
+/**
+ * Options: streak=false leaves the luck streak alone (eggs); prepaid=true when the bet
+ * was already taken from the balance (Mines, Blackjack); gems=false when nothing moves
+ * in gems because pets were staked (Upgrader). A push (payout === bet) keeps the streak.
+ */
+export async function settle(q, u, game, bet, payout, { streak = true, prepaid = false, gems = true } = {}) {
   const ups = await upgradeLevels(q, u.id);
-  if (payout > bet && ups.gem_magnet) payout += Math.floor((payout - bet) * 0.02 * ups.gem_magnet);
+  if (gems && payout > bet && ups.gem_magnet) payout += Math.floor((payout - bet) * 0.02 * ups.gem_magnet);
   const win = payout > bet;
   const xp = Math.round((5 + Math.floor(Math.sqrt(bet))) * (1 + 0.15 * ups.fast_learner));
-  const newStreak = !streak ? u.loss_streak : win ? 0 : u.loss_streak + 1;
+  const keep = !streak || payout === bet;
+  const newStreak = keep ? u.loss_streak : win ? 0 : u.loss_streak + 1;
   const newThreshold = streak && win ? randInt(ECONOMY.pityMin, ECONOMY.pityMax) : u.pity_threshold;
+  const debit = gems && !prepaid ? bet : 0;
+  const credit = gems ? payout : 0;
   await q.run(`UPDATE users SET gems = gems - ? + ?, xp = xp + ?, games_played = games_played + 1,
          wagered = wagered + ?, gems_earned = gems_earned + ?, wins = wins + ?,
          loss_streak = ?, pity_threshold = ?, biggest_win = MAX(biggest_win, ?)
        WHERE id = ?`,
-  bet, payout, xp, bet, Math.max(0, payout - bet), win ? 1 : 0,
+  debit, credit, xp, bet, Math.max(0, payout - bet), win ? 1 : 0,
   newStreak, newThreshold, Math.max(0, payout - bet), u.id);
   await q.run('INSERT INTO rounds (user_id, game, bet, payout, created_at) VALUES (?, ?, ?, ?, ?)',
     u.id, game, bet, payout, Date.now());

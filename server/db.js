@@ -79,6 +79,12 @@ CREATE TABLE IF NOT EXISTS rounds (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rounds_user ON rounds(user_id, id);
+CREATE TABLE IF NOT EXISTS game_state (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game    TEXT NOT NULL,
+  data    TEXT NOT NULL,
+  PRIMARY KEY (user_id, game)
+);
 CREATE TABLE IF NOT EXISTS chat (
   id         INTEGER PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

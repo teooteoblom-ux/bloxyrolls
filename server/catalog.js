@@ -108,12 +108,17 @@ export const ACHIEVEMENTS = [
 ];
 
 /* ---------- game tables ---------- */
-export const PLINKO = {
-  low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10],
-  medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33],
-  high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170],
+export const DICE_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+export const RULES = {
+  diceEdge: 0.97,        // Color Dice pays 0.97 × 6 / colors picked
+  coinflipPayout: 1.96,  // Coinflip pays 1.96×
+  minesEdge: 0.97,       // Mines multiplier = 0.97 × fair multiplier
+  upgraderEdge: 0.95,    // Upgrader win chance = 0.95 × stake value / target value
+  upgraderMinRatio: 1.2, // target must be worth at least 1.2× the stake
+  upgraderMaxRatio: 100,
+  upgraderMaxPets: 10,
+  minesTiles: 25,
 };
-export const WHEEL = [0, 1.5, 0, 2, 0, 1.2, 0, 3, 0, 1.5, 0, 5, 0, 1.2, 0, 2, 0.5, 0, 0, 1.5];
 
 export const ECONOMY = {
   startGems: 5_000,
@@ -145,7 +150,7 @@ export function publicCatalog() {
     })),
     auras: AURAS, banners: BANNERS, avatarColors: AVATAR_COLORS,
     achievements: ACHIEVEMENTS.map(({ id, name, icon, desc }) => ({ id, name, icon, desc })),
-    plinko: PLINKO, wheel: WHEEL,
+    diceColors: DICE_COLORS, rules: RULES,
     economy: { minBet: ECONOMY.minBet, maxBet: ECONOMY.maxBet, refillBelow: ECONOMY.refillBelow,
       pityMin: ECONOMY.pityMin, pityMax: ECONOMY.pityMax },
   };

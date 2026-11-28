@@ -9,6 +9,7 @@ import upgrades from './pages/upgrades.js';
 import inventory from './pages/inventory.js';
 import leaderboard from './pages/leaderboard.js';
 import profile from './pages/profile.js';
+import { eggsPage } from './pages/games.js';
 import { openInventoryModal } from './pages/inventory.js';
 import { startChat } from './chat.js';
 
@@ -16,13 +17,14 @@ import { startChat } from './chat.js';
 const MENU = [
   ['Games', [
     ['home', 'Home', '#/', 'home'],
-    ['rush', 'Gem Rush', '#/games/rush', 'rocket'],
-    ['hatch', 'Pet Collection', '#/games/hatch', 'egg'],
-    ['drops', 'Lucky Drops', '#/games/drops', 'gem'],
-    ['clash', 'Crystal Clash', '#/games/clash', 'bolt'],
-    ['mystery', 'Mystery Rewards', '#/games/mystery', 'gift'],
+    ['dice', 'Color Dice', '#/games/dice', 'dice'],
+    ['coinflip', 'Coinflip', '#/games/coinflip', 'coin'],
+    ['upgrader', 'Upgrader', '#/games/upgrader', 'upgrade'],
+    ['mines', 'Mines', '#/games/mines', 'bomb'],
+    ['blackjack', 'Blackjack', '#/games/blackjack', 'cards'],
   ]],
   ['Community', [
+    ['eggs', 'Eggs', '#/eggs', 'egg'],
     ['leaderboard', 'Leaderboard', '#/leaderboard', 'trophy'],
     ['upgrades', 'Upgrades', '#/upgrades', 'upgrade'],
     ['inventory', 'Inventory', '#/inventory', 'inventory'],
@@ -221,7 +223,7 @@ function openSettings() {
 }
 
 /* ---------- router with page transitions ---------- */
-const PAGES = { '': home, games, upgrades, inventory, leaderboard, profile };
+const PAGES = { '': home, games, eggs: (v) => eggsPage(v), upgrades, inventory, leaderboard, profile };
 let cleanup = null;
 let navToken = 0;
 
@@ -249,7 +251,7 @@ async function route() {
     console.error(e);
     view.innerHTML = `<div class="container page"><div class="empty-state"><h2>Something went wrong</h2><p class="muted">${esc(e.message)}</p></div></div>`;
   }
-  document.title = { '': 'BloxyRolls', games: 'Games · BloxyRolls', upgrades: 'Upgrades · BloxyRolls', inventory: 'Inventory · BloxyRolls', leaderboard: 'Leaderboard · BloxyRolls', profile: 'Profile · BloxyRolls' }[key] || 'BloxyRolls';
+  document.title = { '': 'BloxyRolls', games: 'Games · BloxyRolls', upgrades: 'Upgrades · BloxyRolls', inventory: 'Inventory · BloxyRolls', leaderboard: 'Leaderboard · BloxyRolls', profile: 'Profile · BloxyRolls', eggs: 'Eggs · BloxyRolls' }[key] || 'BloxyRolls';
 }
 window.addEventListener('hashchange', route);
 

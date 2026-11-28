@@ -45,7 +45,7 @@ server/
   auth.js      scrypt password hashing, session tokens (stored hashed), cookies
   db.js        libSQL/Turso connection, schema, transaction helper
   catalog.js   pets, eggs, upgrades, cosmetics, achievements, game tables (edit values here)
-  games.js     all game outcomes; decided server-side inside a DB transaction
+  games.js     Color Dice, Coinflip, Upgrader, Mines, Blackjack and egg hatching, all decided server-side
   players.js   levels, stats, achievements, round settlement, luck boost
   seed.js      demo leaderboard players
   test/        node:test suite
@@ -54,13 +54,14 @@ public/
   js/core.js                   API client, state, formatting, settings
   js/ui.js                     reusable components (buttons, modals, toasts, pet cards, counters…)
   js/art.js                    original SVG pets, logo, icons, game artwork
-  js/pages/*.js                Home, Games (5 games), Upgrades, Inventory, Leaderboard, Profile
+  js/pages/*.js                Home, Games (5 games + Eggs), Upgrades, Inventory, Leaderboard, Profile
 ```
 
 ## Rules worth knowing
 
 - **Luck boost:** each losing streak gets a hidden trigger between 4 and 7 losses. Once reached, win chance is multiplied by 1.25 until the next win (`ECONOMY.pityBoost` in `catalog.js`).
 - **House edge:** games return about 97–98% on average and eggs about 85%. Gems come in through the daily reward and the low-balance refill.
+- **Games:** Color Dice (pick 1–5 of 6 colors, pays 0.97 × 6 / colors), Coinflip (1.96×), Upgrader (stake pets; win chance = 0.95 × stake value / target value), Mines (5×5, multiplier = 0.97 × fair odds, cash out any time; rounds survive a page refresh) and Blackjack (dealer stands on 17, blackjack pays 3:2, double on two cards, no split). The luck boost applies to every game except Blackjack. Eggs are hatched on their own page and don't count toward the luck streak.
 - **Live chat:** players need level 2 to post. Messages are plain text up to 200 characters, links are blocked, and posting is rate-limited. There are no moderator tools yet.
 - **The browser is never trusted:** the client sends only choices (bet, side, target). Balances, outcomes, upgrade prices, inventory and cosmetics unlocks are validated and decided by the server.
 
