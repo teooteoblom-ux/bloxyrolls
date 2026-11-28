@@ -21,6 +21,17 @@ import {
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const SECURE_COOKIES = process.env.COOKIE_SECURE === '1';
+// Behind a hosting proxy (Render, Railway, nginx…) the socket address is the proxy's.
+// With TRUST_PROXY=1 we use the address the proxy appended last to X-Forwarded-For,
+// which the visitor can't forge (they can only prepend entries).
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1];
+  }
+  return req.socket.remoteAddress || '?';
+}
 
 /* ---------- rate limits ---------- */
 const authLimit = limiter(10, 10 * 60_000);   // per IP: 10 auth attempts / 10 min
@@ -308,7 +319,7 @@ async function serveStatic(req, res, pathname) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  const ip = req.socket.remoteAddress || '?';
+  const ip = clientIp(req);
   try {
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');

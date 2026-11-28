@@ -15,6 +15,19 @@ npm test           # economy + validation tests
 Behind HTTPS in production, set `COOKIE_SECURE=1` (or have your proxy send `X-Forwarded-Proto: https`).
 The database lives in `data/bloxyrolls.db` (override with `DB_PATH`).
 
+## Put it online (Render)
+
+The repo includes `render.yaml`, so Render can set everything up:
+
+1. Sign up at [render.com](https://render.com) (signing in with GitHub is easiest).
+2. In the dashboard choose **New → Blueprint** and pick the `bloxyrolls` repository. Give Render access to it if asked.
+3. Review the plan (Starter, about $7/month plus about $0.25/month for the 1 GB disk) and click **Apply**.
+4. After a few minutes you'll get a public `https://bloxyrolls-xxxx.onrender.com` link. Every push to `main` redeploys automatically.
+
+Player data lives on the persistent disk at `/var/data`. Optional: run `npm run seed` from Render's **Shell** tab to add DEMO players.
+
+Hosting elsewhere works too: run `npm start` with `PORT`, `DB_PATH` (on persistent storage), `COOKIE_SECURE=1` and `TRUST_PROXY=1` when behind HTTPS and a reverse proxy.
+
 ## Structure
 
 ```

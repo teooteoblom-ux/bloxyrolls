@@ -1,0 +1,24 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Deploy: Render dashboard → New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: bloxyrolls
+    runtime: node
+    plan: starter            # a persistent disk needs a paid plan; free plans lose all player data on restart
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/me
+    autoDeploy: true         # every push to main redeploys the site
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: DB_PATH
+        value: /var/data/bloxyrolls.db
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+    disk:
+      name: bloxyrolls-data
+      mountPath: /var/data
+      sizeGB: 1
