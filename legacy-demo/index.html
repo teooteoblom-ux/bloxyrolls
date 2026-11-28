@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BloxyRolls</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <a class="brand" href="#home" data-view="home">
+    <div class="ph ph-logo" data-img="logo">LOGO</div>
+    <span class="brand-name">Bloxy<span>Rolls</span></span>
+  </a>
+  <nav class="topnav">
+    <a href="#home" data-view="home">Home</a>
+    <a href="#coinflip" data-view="coinflip">Coinflip</a>
+    <a href="#dice" data-view="dice">Dice</a>
+    <a href="#mines" data-view="mines">Mines</a>
+  </nav>
+  <div class="wallet">
+    <div class="balance"><span class="coin-ico"></span><span id="balance">0</span></div>
+    <button class="btn btn-primary" id="refillBtn" title="Add free demo credits">+ Free Credits</button>
+  </div>
+</header>
+
+<!-- ============ LUCK METER ============ -->
+<div class="luckbar" id="luckbar">
+  <div class="luck-left">
+    <strong>Luck Meter</strong>
+    <span id="luckText">Loss streak: 0</span>
+  </div>
+  <div class="luck-track"><div class="luck-fill" id="luckFill"></div></div>
+  <div class="luck-badge" id="luckBadge">Boost inactive</div>
+</div>
+
+<main class="layout">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="side-title">Games</div>
+    <a href="#coinflip" data-view="coinflip" class="side-link"><div class="ph ph-icon" data-img="icon-coinflip">CF</div>Coinflip</a>
+    <a href="#dice" data-view="dice" class="side-link"><div class="ph ph-icon" data-img="icon-dice">DI</div>Dice</a>
+    <a href="#mines" data-view="mines" class="side-link"><div class="ph ph-icon" data-img="icon-mines">MI</div>Mines</a>
+    <div class="side-title">Your stats</div>
+    <div class="stat-row"><span>Bets</span><b id="stBets">0</b></div>
+    <div class="stat-row"><span>Wins</span><b id="stWins">0</b></div>
+    <div class="stat-row"><span>Wagered</span><b id="stWagered">0</b></div>
+    <div class="stat-row"><span>Profit</span><b id="stProfit">0</b></div>
+    <button class="btn btn-ghost small" id="resetBtn">Reset demo</button>
+  </aside>
+
+  <section class="content">
+
+    <!-- ============ HOME ============ -->
+    <div class="view" id="view-home">
+      <div class="hero">
+        <div class="ph ph-hero" data-img="hero-banner">HERO BANNER · 1600×500</div>
+        <div class="hero-text">
+          <h1>Roll the dice. <span>Trust your luck.</span></h1>
+          <p>Fair, luck-only games played with free demo credits. Lose a few in a row and the Luck Meter fills up to tilt the odds back your way.</p>
+          <a href="#coinflip" data-view="coinflip" class="btn btn-primary big">Start playing</a>
+        </div>
+      </div>
+
+      <h2 class="section-title">Games</h2>
+      <div class="game-grid">
+        <a class="game-card" href="#coinflip" data-view="coinflip">
+          <div class="ph ph-card" data-img="card-coinflip">COINFLIP ART</div>
+          <div class="game-meta"><b>Coinflip</b><span>50/50 · 2.00×</span></div>
+        </a>
+        <a class="game-card" href="#dice" data-view="dice">
+          <div class="ph ph-card" data-img="card-dice">DICE ART</div>
+          <div class="game-meta"><b>Dice</b><span>Choose your odds</span></div>
+        </a>
+        <a class="game-card" href="#mines" data-view="mines">
+          <div class="ph ph-card" data-img="card-mines">MINES ART</div>
+          <div class="game-meta"><b>Mines</b><span>Cash out any time</span></div>
+        </a>
+      </div>
+
+      <h2 class="section-title">How the Luck Meter works</h2>
+      <div class="info-grid">
+        <div class="info"><div class="num">1</div><p>Every game uses your browser's cryptographic random number generator. No patterns, no scripted results.</p></div>
+        <div class="info"><div class="num">2</div><p>Each losing streak gets a hidden trigger point between <b>4 and 7</b> losses in a row.</p></div>
+        <div class="info"><div class="num">3</div><p>Reach it and your win chance goes up by <b>25%</b> until you win. Then the meter resets.</p></div>
+      </div>
+    </div>
+
+    <!-- ============ COINFLIP ============ -->
+    <div class="view" id="view-coinflip">
+      <h2 class="game-title">Coinflip</h2>
+      <div class="game-panel">
+        <div class="controls">
+          <label>Bet amount</label>
+          <div class="bet-input">
+            <input type="number" min="1" step="1" value="10" id="cfBet">
+            <button data-mod="half" data-target="cfBet">½</button>
+            <button data-mod="double" data-target="cfBet">2×</button>
+            <button data-mod="max" data-target="cfBet">Max</button>
+          </div>
+          <label>Pick a side</label>
+          <div class="side-pick">
+            <button class="pick active" data-side="heads"><div class="ph ph-side" data-img="coin-heads">H</div>Heads</button>
+            <button class="pick" data-side="tails"><div class="ph ph-side" data-img="coin-tails">T</div>Tails</button>
+          </div>
+          <div class="odds-line">Win chance <b id="cfChance">50.00%</b> · Payout <b>2.00×</b></div>
+          <button class="btn btn-primary big full" id="cfPlay">Flip coin</button>
+        </div>
+        <div class="stage">
+          <div class="coin" id="coin">
+            <div class="coin-face heads"><div class="ph ph-coin" data-img="coin-heads">HEADS</div></div>
+            <div class="coin-face tails"><div class="ph ph-coin" data-img="coin-tails">TAILS</div></div>
+          </div>
+          <div class="result" id="cfResult">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DICE ============ -->
+    <div class="view" id="view-dice">
+      <h2 class="game-title">Dice</h2>
+      <div class="game-panel">
+        <div class="controls">
+          <label>Bet amount</label>
+          <div class="bet-input">
+            <input type="number" min="1" step="1" value="10" id="diBet">
+            <button data-mod="half" data-target="diBet">½</button>
+            <button data-mod="double" data-target="diBet">2×</button>
+            <button data-mod="max" data-target="diBet">Max</button>
+          </div>
+          <label>Roll under <b id="diTargetLbl">50</b></label>
+          <input type="range" min="2" max="95" value="50" id="diTarget" class="slider">
+          <div class="odds-line">Win chance <b id="diChance">50.00%</b> · Payout <b id="diPayout">2.00×</b></div>
+          <button class="btn btn-primary big full" id="diPlay">Roll dice</button>
+        </div>
+        <div class="stage">
+          <div class="dice-number" id="diNumber">00.00</div>
+          <div class="dice-track">
+            <div class="dice-win" id="diWinZone"></div>
+            <div class="dice-marker" id="diMarker"></div>
+          </div>
+          <div class="dice-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+          <div class="result" id="diResult">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MINES ============ -->
+    <div class="view" id="view-mines">
+      <h2 class="game-title">Mines</h2>
+      <div class="game-panel">
+        <div class="controls">
+          <label>Bet amount</label>
+          <div class="bet-input">
+            <input type="number" min="1" step="1" value="10" id="miBet">
+            <button data-mod="half" data-target="miBet">½</button>
+            <button data-mod="double" data-target="miBet">2×</button>
+            <button data-mod="max" data-target="miBet">Max</button>
+          </div>
+          <label>Mines</label>
+          <select id="miCount"></select>
+          <div class="odds-line">Multiplier <b id="miMult">1.00×</b> · Next tile <b id="miNext">–</b></div>
+          <button class="btn btn-primary big full" id="miPlay">Start game</button>
+          <button class="btn btn-success big full hidden" id="miCash">Cash out</button>
+        </div>
+        <div class="stage">
+          <div class="mines-grid" id="minesGrid"></div>
+          <div class="result" id="miResult">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RECENT BETS ============ -->
+    <h2 class="section-title">Your recent bets</h2>
+    <div class="table-wrap">
+      <table class="bets">
+        <thead><tr><th>Game</th><th>Bet</th><th>Multiplier</th><th>Payout</th><th>Boost</th></tr></thead>
+        <tbody id="betRows"><tr class="empty"><td colspan="5">No bets yet. Pick a game.</td></tr></tbody>
+      </table>
+    </div>
+
+    <footer class="footer">
+      <div class="ph ph-logo small" data-img="logo">LOGO</div>
+      <p>BloxyRolls is a free-to-play demo. Credits are virtual and have no cash value. They can't be bought, sold or withdrawn.</p>
+    </footer>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+:root{
+  --bg:#0d1020; --bg2:#141832; --panel:#1a1f3d; --panel2:#222850; --line:#2c3366;
+  --text:#e9ecff; --muted:#8d93c4; --accent:#7c5cff; --accent2:#a78bfa;
+  --win:#22d39a; --lose:#ff5470; --gold:#ffc94d; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* placeholders: swap for <img> or set background-image via IMAGES in app.js */
+.ph{display:flex;align-items:center;justify-content:center;text-align:center;
+  background:repeating-linear-gradient(45deg,#1f2550 0 10px,#252c5c 10px 20px);
+  border:1px dashed #4a52a0;color:#8d93c4;font-size:11px;font-weight:700;letter-spacing:.05em;
+  border-radius:10px;background-size:cover;background-position:center;overflow:hidden}
+.ph.has-img{border:none;color:transparent;background-repeat:no-repeat}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;
+  padding:12px 24px;background:rgba(13,16,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.ph-logo{width:40px;height:40px;font-size:9px}
+.ph-logo.small{width:32px;height:32px}
+.brand-name{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.brand-name span{color:var(--accent2)}
+.topnav{display:flex;gap:4px;flex:1}
+.topnav a{padding:8px 14px;border-radius:10px;color:var(--muted);font-weight:600}
+.topnav a:hover,.topnav a.active{color:var(--text);background:var(--panel)}
+.wallet{display:flex;align-items:center;gap:10px}
+.balance{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+  padding:8px 14px;border-radius:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.coin-ico{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,var(--gold) 55%,#b8860b)}
+
+.btn{border:none;border-radius:10px;padding:9px 16px;font-weight:700;transition:transform .08s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#5b3df5);box-shadow:0 4px 18px rgba(124,92,255,.35)}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-success{background:linear-gradient(135deg,#22d39a,#11a878);color:#04241a}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line)}
+.btn.big{padding:13px 22px;font-size:16px}
+.btn.full{width:100%}
+.btn.small{padding:7px 12px;font-size:13px;margin-top:12px}
+
+/* luck bar */
+.luckbar{display:flex;align-items:center;gap:16px;padding:10px 24px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:13px}
+.luck-left{display:flex;gap:10px;color:var(--muted);white-space:nowrap}
+.luck-left strong{color:var(--text)}
+.luck-track{flex:1;height:8px;background:var(--panel);border-radius:99px;overflow:hidden}
+.luck-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .4s}
+.luck-badge{padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--muted);font-weight:700;white-space:nowrap}
+.luckbar.boosted .luck-badge{background:var(--gold);color:#3a2a00;animation:pulse 1.2s infinite}
+.luckbar.boosted .luck-fill{background:var(--gold)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,201,77,.15)}}
+
+/* layout */
+.layout{display:grid;grid-template-columns:230px 1fr;max-width:1400px;margin:0 auto}
+.sidebar{padding:20px 16px;border-right:1px solid var(--line);min-height:calc(100vh - 110px)}
+.side-title{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:14px 8px 8px;font-weight:700}
+.side-link{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-weight:600}
+.side-link:hover,.side-link.active{background:var(--panel)}
+.ph-icon{width:32px;height:32px;font-size:9px;flex:none}
+.stat-row{display:flex;justify-content:space-between;padding:5px 8px;color:var(--muted);font-size:14px}
+.stat-row b{color:var(--text);font-variant-numeric:tabular-nums}
+.content{padding:24px;min-width:0}
+
+/* home */
+.hero{position:relative;border-radius:var(--radius);overflow:hidden;min-height:300px}
+.ph-hero{position:absolute;inset:0;border-radius:var(--radius);font-size:14px;align-items:flex-end;justify-content:flex-end;padding:16px}
+.hero-text{position:relative;padding:48px;max-width:560px;background:linear-gradient(90deg,rgba(13,16,32,.92),rgba(13,16,32,0));height:100%;min-height:300px}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+.hero h1 span{color:var(--accent2)}
+.hero p{color:#c5c9ef;margin:0 0 22px}
+.section-title{font-size:18px;margin:32px 0 14px}
+.game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.game-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;transition:transform .15s,border-color .15s}
+.game-card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.ph-card{height:150px;border-radius:0;border:none;border-bottom:1px dashed #4a52a0}
+.game-meta{display:flex;justify-content:space-between;align-items:center;padding:12px 14px}
+.game-meta span{color:var(--muted);font-size:13px}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.info .num{width:30px;height:30px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:800}
+.info p{color:#c5c9ef;margin:10px 0 0}
+
+/* game panels */
+.view{display:none}
+.view.active{display:block}
+.game-title{font-size:24px;margin:0 0 16px}
+.game-panel{display:grid;grid-template-columns:320px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.controls{padding:20px;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.controls label{font-size:13px;color:var(--muted);font-weight:600;margin-top:6px}
+.bet-input{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bet-input input{flex:1;min-width:0;background:none;border:none;color:var(--text);padding:10px 12px;font:inherit;font-weight:700;outline:none}
+.bet-input button{background:var(--panel2);border:none;border-left:1px solid var(--line);padding:0 12px;font-weight:700;color:var(--muted)}
+.bet-input button:hover{color:var(--text)}
+select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:inherit}
+.odds-line{font-size:13px;color:var(--muted);margin:8px 0}
+.odds-line b{color:var(--text)}
+.stage{padding:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px}
+.result{margin-top:20px;font-size:20px;font-weight:800;min-height:30px}
+.result.win{color:var(--win)}
+.result.lose{color:var(--lose)}
+
+/* coinflip */
+.side-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;background:var(--panel);border:2px solid var(--line);border-radius:12px;font-weight:700}
+.pick.active{border-color:var(--accent);background:var(--panel2)}
+.ph-side{width:44px;height:44px;border-radius:50%;font-size:11px}
+.coin{width:180px;height:180px;position:relative;transform-style:preserve-3d;perspective:800px}
+.coin-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:50%;padding:8px;
+  background:radial-gradient(circle at 35% 35%,#fff3c4,var(--gold) 55%,#b8860b);box-shadow:0 10px 40px rgba(255,201,77,.25)}
+.coin-face.tails{transform:rotateY(180deg);background:radial-gradient(circle at 35% 35%,#e6dcff,var(--accent2) 55%,#5b3df5)}
+.ph-coin{width:100%;height:100%;border-radius:50%;background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.35);color:rgba(0,0,0,.55);font-size:13px}
+
+/* dice */
+.dice-number{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dice-track{position:relative;width:100%;max-width:520px;height:14px;background:var(--lose);border-radius:99px;margin-top:24px;opacity:.9}
+.dice-win{position:absolute;left:0;top:0;bottom:0;background:var(--win);border-radius:99px 0 0 99px}
+.dice-marker{position:absolute;top:-10px;width:6px;height:34px;margin-left:-3px;background:#fff;border-radius:4px;left:0;transition:left .5s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 12px #fff}
+.dice-scale{display:flex;justify-content:space-between;width:100%;max-width:520px;color:var(--muted);font-size:12px;margin-top:10px}
+.slider{width:100%;accent-color:var(--accent)}
+
+/* mines */
+.mines-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%;max-width:420px}
+.tile{aspect-ratio:1;border:none;border-radius:12px;background:var(--panel2);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform .1s,background .2s;font-size:28px;display:grid;place-items:center}
+.tile:not(:disabled):hover{transform:translateY(-2px);background:#2c3470}
+.tile:disabled{cursor:default}
+.tile.gem{background:rgba(34,211,154,.18);box-shadow:inset 0 0 0 2px var(--win)}
+.tile.mine{background:rgba(255,84,112,.2);box-shadow:inset 0 0 0 2px var(--lose)}
+.tile.dim{opacity:.45}
+.tile .ph{width:70%;height:70%;font-size:9px}
+
+/* table */
+.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto}
+.bets{width:100%;border-collapse:collapse;font-size:14px}
+.bets th,.bets td{padding:10px 16px;text-align:left;white-space:nowrap}
+.bets th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+.bets tr+tr td{border-top:1px solid rgba(44,51,102,.5)}
+.bets .pos{color:var(--win);font-weight:700}
+.bets .neg{color:var(--lose);font-weight:700}
+.bets .empty td{color:var(--muted);text-align:center;padding:24px}
+.boost-tag{background:var(--gold);color:#3a2a00;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800}
+
+.footer{display:flex;align-items:center;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.footer p{margin:0}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--panel2);border:1px solid var(--line);
+  padding:12px 20px;border-radius:12px;font-weight:700;transition:transform .3s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.toast.gold{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
+
+/* responsive */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .game-panel{grid-template-columns:minmax(0,1fr)}
+  .controls{min-width:0}
+  .controls{border-right:none;border-bottom:1px solid var(--line)}
+}
+@media (max-width:640px){
+  .topbar{flex-wrap:wrap;gap:10px;padding:10px 16px}
+  .topnav{order:3;flex-basis:100%;overflow-x:auto}
+  .wallet{margin-left:auto}
+  #refillBtn{padding:8px 10px;font-size:13px}
+  .brand-name{font-size:18px}
+  .luckbar{padding:10px 16px;flex-wrap:wrap}
+  .luck-track{order:3;flex-basis:100%}
+  .content{padding:16px}
+  .hero-text{padding:28px 20px;background:rgba(13,16,32,.8)}
+  .hero h1{font-size:28px}
+  .stage{padding:20px 16px;min-height:300px}
+  .dice-number{font-size:48px}
+  .coin{width:140px;height:140px}
+  .mines-grid{gap:6px}
+}
