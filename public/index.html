@@ -16,16 +16,22 @@
 <canvas id="particles" aria-hidden="true"></canvas>
 <div class="bg-glow" aria-hidden="true"></div>
 
-<header class="nav" id="nav"></header>
+<header class="topbar" id="topbar"></header>
 
-<main id="view" class="view" tabindex="-1"></main>
-
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div class="footer-brand" id="footerBrand"></div>
-    <p class="footer-note">BloxyRolls is a free-to-play entertainment platform. Gems and pets are fictional virtual items with no monetary value. They can't be bought, sold, withdrawn, traded or transferred for anything of real-world value.</p>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main menu"></aside>
+  <div class="shell-main">
+    <main id="view" class="view" tabindex="-1"></main>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand" id="footerBrand"></div>
+        <p class="footer-note">BloxyRolls is a free-to-play entertainment platform. Gems and pets are fictional virtual items with no monetary value. They can't be bought, sold, withdrawn, traded or transferred for anything of real-world value.</p>
+      </div>
+    </footer>
   </div>
-</footer>
+  <aside class="chat" id="chat" aria-label="Live chat"></aside>
+</div>
+<div class="scrim" id="scrim"></div>
 
 <div id="modals"></div>
 <div id="toasts" aria-live="polite"></div>

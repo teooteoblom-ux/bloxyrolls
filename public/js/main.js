@@ -1,4 +1,4 @@
-import { api, state, subscribe, settings, saveSettings, esc, fmt } from './core.js';
+import { api, state, subscribe, setMe, settings, saveSettings, esc, fmt } from './core.js';
 import { logoMark, icon, gemIcon } from './art.js';
 import { modal, toast, button, countTo, avatar, confirmDialog } from './ui.js';
 import { startParticles } from './particles.js';
@@ -10,68 +10,137 @@ import inventory from './pages/inventory.js';
 import leaderboard from './pages/leaderboard.js';
 import profile from './pages/profile.js';
 import { openInventoryModal } from './pages/inventory.js';
+import { startChat } from './chat.js';
 
-/* ---------- navigation ---------- */
-const LINKS = [
-  ['home', 'Home', '#/'], ['games', 'Games', '#/games'], ['upgrades', 'Upgrades', '#/upgrades'],
-  ['inventory', 'Inventory', '#/inventory'], ['leaderboard', 'Leaderboard', '#/leaderboard'],
+/* ---------- layout: top bar, sidebar, chat ---------- */
+const MENU = [
+  ['Games', [
+    ['home', 'Home', '#/', 'home'],
+    ['rush', 'Gem Rush', '#/games/rush', 'rocket'],
+    ['hatch', 'Pet Collection', '#/games/hatch', 'egg'],
+    ['drops', 'Lucky Drops', '#/games/drops', 'gem'],
+    ['clash', 'Crystal Clash', '#/games/clash', 'bolt'],
+    ['mystery', 'Mystery Rewards', '#/games/mystery', 'gift'],
+  ]],
+  ['Community', [
+    ['leaderboard', 'Leaderboard', '#/leaderboard', 'trophy'],
+    ['upgrades', 'Upgrades', '#/upgrades', 'upgrade'],
+    ['inventory', 'Inventory', '#/inventory', 'inventory'],
+    ['profile', 'Profile', '#/profile', 'user'],
+  ]],
+  ['More', [
+    ['games', 'All Games', '#/games', 'games'],
+    ['settings', 'Settings', '#settings', 'settings'],
+  ]],
 ];
+const isMobile = () => matchMedia('(max-width: 960px)').matches;
 
-function renderNav() {
-  const nav = document.getElementById('nav');
-  nav.innerHTML = `<div class="container nav-inner">
-    <a class="brand" href="#/" aria-label="BloxyRolls home">${logoMark(34)}<span class="wordmark">BLOXY<span>ROLLS</span></span></a>
-    <nav class="nav-links" id="navLinks">
-      ${LINKS.map(([k, l, h]) => `<a href="${h}" data-nav="${k}">${l}</a>`).join('')}
-    </nav>
-    <div class="nav-right" id="navRight"></div>
-    <button class="icon-btn nav-burger" id="burger" aria-label="Open menu" aria-expanded="false">${icon('menu', 22)}</button>
-  </div>`;
+function renderShell() {
+  const top = document.getElementById('topbar');
+  top.innerHTML = `
+    <div class="tb-left">
+      <button class="icon-btn tb-menu" id="menuBtn" aria-label="Toggle menu">${icon('menu', 20)}</button>
+      <a class="brand" href="#/" aria-label="BloxyRolls home">${logoMark(32)}<span class="wordmark">BLOXY<span>ROLLS</span></span></a>
+    </div>
+    <div class="tb-center" id="tbCenter"></div>
+    <div class="tb-right" id="tbRight"></div>`;
   document.getElementById('footerBrand').innerHTML = `${logoMark(28)}<span class="wordmark sm">BLOXY<span>ROLLS</span></span>`;
-  const burger = document.getElementById('burger');
-  burger.onclick = () => {
-    const open = nav.classList.toggle('menu-open');
-    burger.setAttribute('aria-expanded', open);
-    burger.innerHTML = icon(open ? 'close' : 'menu', 22);
+
+  document.getElementById('sidebar').innerHTML = `
+    <div class="sb-head"><button class="sb-toggle" id="sbToggle">${icon('menu', 18)}<span>Menu</span></button></div>
+    ${MENU.map(([title, items]) => `<div class="sb-section"><span class="sb-title">${title}</span>
+      ${items.map(([k, l, h, ic]) => `<a class="sb-link" href="${h}" data-nav="${k}" title="${l}">${icon(ic, 18)}<span>${l}</span></a>`).join('')}
+    </div>`).join('')}`;
+  document.querySelector('[data-nav="settings"]').addEventListener('click', (e) => { e.preventDefault(); closeDrawers(); openSettings(); });
+
+  const shell = document.getElementById('shell');
+  try { if (localStorage.getItem('br_sb_collapsed') === '1') shell.classList.add('sb-collapsed'); } catch {}
+  const toggleSidebar = () => {
+    if (isMobile()) { shell.classList.toggle('sb-open'); shell.classList.remove('chat-open'); return; }
+    shell.classList.toggle('sb-collapsed');
+    try { localStorage.setItem('br_sb_collapsed', shell.classList.contains('sb-collapsed') ? '1' : '0'); } catch {}
   };
-  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
-  renderNavRight();
+  document.getElementById('menuBtn').onclick = toggleSidebar;
+  document.getElementById('sbToggle').onclick = toggleSidebar;
+  document.getElementById('scrim').onclick = closeDrawers;
+  window.addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive: true });
+
+  startChat(document.getElementById('chat'), {
+    onToggle: () => { shell.classList.toggle('chat-open'); shell.classList.remove('sb-open'); },
+  });
+  renderTopRight();
 }
 
-function renderNavRight() {
-  const r = document.getElementById('navRight');
+function closeDrawers() { document.getElementById('shell').classList.remove('sb-open', 'chat-open'); }
+
+function renderTopRight() {
+  const center = document.getElementById('tbCenter');
+  const right = document.getElementById('tbRight');
   const me = state.me;
-  r.innerHTML = me
-    ? `<div class="wallet-group">
-         <button class="balance" id="balanceBtn" title="Daily gems and refills">${gemIcon(18)}<span class="gems-n" id="navGems" data-value="${me.gems}">${fmt(me.gems)}</span><span class="balance-chev">${icon('chevron', 14)}</span></button>
-         <button class="wallet-btn" id="walletBtn" title="Your pets and gems">${icon('wallet', 17)}<span>Wallet</span></button>
+  center.innerHTML = me ? `<div class="wallet-group">
+      <button class="balance" id="balanceBtn" title="Daily gems and refills">${gemIcon(18)}<span class="gems-n" id="navGems" data-value="${me.gems}">${fmt(me.gems)}</span><span class="balance-chev">${icon('chevron', 14)}</span></button>
+      <button class="wallet-btn" id="walletBtn" title="Your pets and gems">${icon('wallet', 17)}<span>Wallet</span></button>
+    </div>` : '';
+  const pct = me ? Math.min(100, ((me.xp - me.xpFloor) / (me.xpNext - me.xpFloor)) * 100) : 0;
+  right.innerHTML = me
+    ? `<a class="tb-level" href="#/profile/${encodeURIComponent(me.username)}" title="${fmt(me.xp - me.xpFloor)} / ${fmt(me.xpNext - me.xpFloor)} XP">
+         <span class="tb-level-ic">${icon('star', 14)}</span>
+         <span class="tb-level-body"><b>Lv ${me.level}</b><span class="tb-level-bar"><i id="tbXp" style="width:${pct}%"></i></span></span>
+       </a>
+       <div class="user-menu">
+         <button class="user-btn" id="userBtn" aria-haspopup="menu" aria-expanded="false">${avatar(me.cosmetics, 30)}<span class="user-name">${esc(me.username)}</span>${icon('chevron', 14)}</button>
+         <div class="user-drop" id="userDrop" role="menu">
+           <a role="menuitem" href="#/profile/${encodeURIComponent(me.username)}">${icon('user', 16)} Profile</a>
+           <a role="menuitem" href="#/inventory">${icon('inventory', 16)} Inventory</a>
+           <a role="menuitem" href="#/upgrades">${icon('upgrade', 16)} Upgrades</a>
+           <button role="menuitem" data-act="settings">${icon('settings', 16)} Settings</button>
+           <button role="menuitem" data-act="logout" class="danger">${icon('logout', 16)} Log out</button>
+         </div>
        </div>
-       <a class="nav-avatar" href="#/profile/${encodeURIComponent(me.username)}" title="Your profile">${avatar(me.cosmetics, 38)}</a>
-       <button class="icon-btn" id="settingsBtn" aria-label="Settings">${icon('settings', 20)}</button>`
+       <button class="icon-btn tb-chat" id="chatBtn" aria-label="Open chat">${icon('chat', 18)}</button>`
     : `${button('Log in', { variant: 'ghost', size: 'sm', attrs: 'id="loginBtn"' })}
        ${button('Sign up', { variant: 'primary', size: 'sm', attrs: 'id="signupBtn"' })}
-       <button class="icon-btn" id="settingsBtn" aria-label="Settings">${icon('settings', 20)}</button>`;
-  r.querySelector('#balanceBtn')?.addEventListener('click', openWallet);
-  r.querySelector('#walletBtn')?.addEventListener('click', openInventoryModal);
-  r.querySelector('#loginBtn')?.addEventListener('click', () => openAuth('login'));
-  r.querySelector('#signupBtn')?.addEventListener('click', () => openAuth('register'));
-  r.querySelector('#settingsBtn').addEventListener('click', openSettings);
+       <button class="icon-btn tb-chat" id="chatBtn" aria-label="Open chat">${icon('chat', 18)}</button>`;
+  center.querySelector('#balanceBtn')?.addEventListener('click', openWallet);
+  center.querySelector('#walletBtn')?.addEventListener('click', openInventoryModal);
+  right.querySelector('#loginBtn')?.addEventListener('click', () => openAuth('login'));
+  right.querySelector('#signupBtn')?.addEventListener('click', () => openAuth('register'));
+  right.querySelector('#chatBtn').addEventListener('click', () => { document.getElementById('shell').classList.toggle('chat-open'); document.getElementById('shell').classList.remove('sb-open'); });
+  const ub = right.querySelector('#userBtn');
+  if (ub) {
+    const drop = right.querySelector('#userDrop');
+    const setOpen = (o) => { drop.classList.toggle('open', o); ub.setAttribute('aria-expanded', o); };
+    ub.onclick = (e) => { e.stopPropagation(); setOpen(!drop.classList.contains('open')); };
+    document.addEventListener('click', () => setOpen(false));
+    drop.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    drop.querySelector('[data-act="settings"]').onclick = () => { setOpen(false); openSettings(); };
+    drop.querySelector('[data-act="logout"]').onclick = () => { setOpen(false); logout(); };
+  }
+}
+
+async function logout() {
+  if (!(await confirmDialog({ title: 'Log out?', body: '<p>You can log back in any time. Your progress is saved.</p>', confirmLabel: 'Log out' }))) return;
+  await api('/auth/logout', {});
+  setMe(null); location.hash = '#/';
+  toast('Logged out.');
 }
 
 subscribe((me, prev) => {
   const sameUser = me && prev && me.id === prev.id;
   if (sameUser && document.getElementById('navGems')) {
-    const g = document.getElementById('navGems');
-    countTo(g, me.gems);
+    countTo(document.getElementById('navGems'), me.gems);
     if (me.gems !== prev.gems) {
       const b = document.querySelector('.wallet-group');
       b.classList.remove('bump-up', 'bump-down');
       void b.offsetWidth;
       b.classList.add(me.gems > prev.gems ? 'bump-up' : 'bump-down');
     }
-    if (me.cosmetics.avatarSpecies !== prev.cosmetics.avatarSpecies || me.cosmetics.aura !== prev.cosmetics.aura || me.cosmetics.avatarColor !== prev.cosmetics.avatarColor) renderNavRight();
+    const xp = document.getElementById('tbXp');
+    if (xp) xp.style.width = Math.min(100, ((me.xp - me.xpFloor) / (me.xpNext - me.xpFloor)) * 100) + '%';
+    const c = me.cosmetics, pc = prev.cosmetics;
+    if (me.level !== prev.level || c.avatarSpecies !== pc.avatarSpecies || c.aura !== pc.aura || c.avatarColor !== pc.avatarColor) renderTopRight();
     if (me.level > prev.level) toast(`Level up! You reached level ${me.level}.`, 'gold');
-  } else renderNavRight();
+  } else renderTopRight();
 });
 
 /* ---------- auth ---------- */
@@ -148,12 +217,7 @@ function openSettings() {
     <p class="fine">BloxyRolls uses virtual gems only. Nothing here has, or can be converted to, real-world value.</p>`, { cls: 'modal-sm' });
   m.el.querySelector('#setMotion').onchange = (e) => { settings.reduceMotion = e.target.checked; saveSettings(); };
   m.el.querySelector('#setParticles').onchange = (e) => { settings.particles = e.target.checked; saveSettings(); };
-  m.el.querySelector('#logout')?.addEventListener('click', async () => {
-    if (!(await confirmDialog({ title: 'Log out?', body: '<p>You can log back in any time. Your progress is saved.</p>', confirmLabel: 'Log out' }))) return;
-    await api('/auth/logout', {});
-    state.me = null; renderNavRight(); m.close(); location.hash = '#/';
-    toast('Logged out.');
-  });
+  m.el.querySelector('#logout')?.addEventListener('click', () => { m.close(); logout(); });
 }
 
 /* ---------- router with page transitions ---------- */
@@ -167,9 +231,9 @@ async function route() {
   const key = parts[0] || '';
   const page = PAGES[key] || home;
   const view = document.getElementById('view');
-  document.getElementById('nav').classList.remove('menu-open');
-  document.getElementById('burger').innerHTML = icon('menu', 22);
-  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === (key || 'home')));
+  closeDrawers();
+  const navKey = key === 'games' && parts[1] ? parts[1] : key === 'profile' && parts[1] && parts[1] !== state.me?.username ? 'leaderboard' : (key || 'home');
+  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === navKey));
 
   view.classList.add('leaving');
   await new Promise((r) => setTimeout(r, settings.reduceMotion ? 0 : 140));
@@ -192,10 +256,10 @@ window.addEventListener('hashchange', route);
 /* ---------- boot ---------- */
 (async function boot() {
   saveSettings();
-  renderNav();
+  renderShell();
   startParticles(document.getElementById('particles'));
   const [catalog] = await Promise.all([api('/catalog'), api('/me').catch(() => null)]);
   state.catalog = catalog;
-  renderNavRight();
+  renderTopRight();
   route();
 })();

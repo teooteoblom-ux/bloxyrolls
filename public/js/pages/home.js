@@ -1,6 +1,6 @@
-import { api, state, esc, compact, speciesName, rarityKey } from '../core.js';
+import { api, state, esc, fmt, compact, speciesName, rarityKey } from '../core.js';
 import { petSVG, gameArt, icon, gemIcon } from '../art.js';
-import { button, gems, rarityChip, skeletonCards } from '../ui.js';
+import { button, gems, rarityChip, skeletonCards, skeletonRows, avatar } from '../ui.js';
 
 export const GAMES = [
   { id: 'rush', name: 'Gem Rush', tag: 'Up to 1000×', desc: 'Set your cash-out, then watch the multiplier climb before it crashes.' },
@@ -21,90 +21,106 @@ export function gameCard(g, { big = false } = {}) {
   </a>`;
 }
 
+const GAME_META = {
+  rush: { sub: 'Cash out in time', icon: 'rocket' },
+  hatch: { sub: 'Hatch rare pets', icon: 'egg' },
+  drops: { sub: 'Drop the gem', icon: 'gem' },
+  clash: { sub: 'Pick your crystal', icon: 'bolt' },
+  mystery: { sub: 'Spin the wheel', icon: 'gift' },
+};
+const gameName = (id) => GAMES.find((g) => g.id === id)?.name || id;
+function ago(t) {
+  const s = Math.max(1, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
 export default async function home(view) {
-  const floaters = [
-    ['storm_dragon', 3, 'f1'], ['nebula_cat', 2, 'f2'], ['crystal_fox', 1, 'f3'],
-    ['cosmic_bunny', 1, 'f4'], ['void_axolotl', 2, 'f5'],
-  ];
-  view.innerHTML = `
-  <section class="hero">
-    <div class="container hero-inner">
-      <div class="hero-copy">
-        <span class="eyebrow">${icon('sparkle', 14)} Free to play · Virtual gems only</span>
-        <h1 class="hero-title">BLOXY<span>ROLLS</span></h1>
-        <p class="hero-sub">Your next big adventure starts here.</p>
-        <p class="hero-text">Play luck-based games, hatch rare pets, power up your account and climb the leaderboard. All with free virtual gems.</p>
-        <div class="hero-cta">
-          <a href="#/games" class="btn btn-primary btn-xl">${icon('play', 18)}<span>PLAY NOW</span></a>
-          <a href="#games-section" class="btn btn-secondary btn-xl" id="exploreBtn"><span>EXPLORE GAMES</span></a>
+  const me = state.me;
+  const pct = me ? Math.min(100, ((me.xp - me.xpFloor) / (me.xpNext - me.xpFloor)) * 100) : 0;
+  view.innerHTML = `<div class="page home">
+    <section class="home-top">
+      <div class="welcome card">
+        ${me ? `
+          <div class="welcome-id">${avatar(me.cosmetics, 52)}<div><span class="muted">Welcome back,</span><b>${esc(me.username)}</b></div></div>
+          <div class="welcome-xp">
+            <div class="progress"><div class="progress-fill" style="width:0%" data-w="${pct}"></div></div>
+            <div class="welcome-xp-row"><span>${fmt(me.xp - me.xpFloor)} / ${fmt(me.xpNext - me.xpFloor)} XP</span><b>Lv ${me.level}</b></div>
+            <span class="fine">${Math.round(pct)}% to level ${me.level + 1}</span>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="#/profile/${encodeURIComponent(me.username)}"><span>View profile</span></a>`
+    : `
+          <div class="welcome-id">${avatar({}, 52)}<div><span class="muted">Welcome to</span><b>BloxyRolls</b></div></div>
+          <p class="muted">Make a free account to save your gems, pets and progress.</p>
+          <div class="welcome-cta">${button('Sign up free', { attrs: 'data-auth="register"' })}${button('Log in', { variant: 'secondary', attrs: 'data-auth="login"' })}</div>`}
+      </div>
+      <div class="promo">
+        <div class="promo-text">
+          <h1><span>FREE GEMS</span> EVERY DAY<br>RARE PETS & UPGRADES</h1>
+          <p>Claim your daily reward, hatch Gargantuan pets and climb the leaderboard.</p>
+          ${me ? button('Claim daily gems', { variant: 'gold', size: 'lg', icon: 'gift', attrs: 'id="promoDaily"' })
+    : button('Start with 5,000 gems', { variant: 'gold', size: 'lg', attrs: 'data-auth="register"' })}
         </div>
-        <div class="hero-stats" id="heroStats">
-          <div><b class="skeleton sk-text"></b><span>Players</span></div>
-          <div><b class="skeleton sk-text"></b><span>Pets hatched</span></div>
-          <div><b class="skeleton sk-text"></b><span>Games played</span></div>
+        <div class="promo-art" aria-hidden="true">
+          <div class="orb orb-a"></div><div class="orb orb-b"></div>
+          <div class="floater pf1 fr-gargantuan">${petSVG('storm_dragon', { rarity: 3 })}</div>
+          <div class="floater pf2 fr-titanic">${petSVG('nebula_cat', { rarity: 2 })}</div>
+          <div class="floater pf3 fr-huge">${petSVG('crystal_fox', { rarity: 1 })}</div>
         </div>
       </div>
-      <div class="hero-stage" aria-hidden="true">
-        <div class="orb orb-a"></div><div class="orb orb-b"></div>
-        <div class="stage-ring"></div>
-        ${floaters.map(([s, r, c]) => `<div class="floater ${c} fr-${rarityKey(r)}">${petSVG(s, { rarity: r })}</div>`).join('')}
+    </section>
+
+    <section class="home-section">
+      <div class="section-label">${icon('games', 18)}<h2>Top Games</h2></div>
+      <div class="top-games">
+        ${GAMES.map((g) => `<a class="tg-card tg-${g.id}" href="#/games/${g.id}">
+          <div class="tg-art">${gameArt(g.id, { tall: true })}</div>
+          <div class="tg-label"><b>${g.name.toUpperCase()}</b><span>${GAME_META[g.id].sub.toUpperCase()}</span></div>
+        </a>`).join('')}
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="container section" id="games-section">
-    <div class="section-head">
-      <div><span class="kicker">Featured</span><h2>Pick your game</h2></div>
-      <a href="#/games" class="link-arrow">All games ${icon('play', 12)}</a>
-    </div>
-    <div class="featured-grid">
-      ${GAMES.map((g, i) => gameCard(g, { big: i < 2 })).join('')}
-    </div>
-  </section>
+    <section class="home-section">
+      <div class="section-label">${icon('trophy', 18)}<h2>Recent Wins</h2><span class="live-dot"></span></div>
+      <div class="wins card" id="wins">
+        <div class="wins-row wins-head"><span>User</span><span>Game</span><span>Bet</span><span>Multiplier</span><span>Payout</span></div>
+        ${skeletonRows(5)}
+      </div>
+    </section>
 
-  <section class="container section">
-    <div class="section-head"><div><span class="kicker">Live</span><h2>Top drops</h2></div></div>
-    <div class="drops-row" id="drops">${skeletonCards(6, 'sk-drop')}</div>
-  </section>
+    <section class="home-section">
+      <div class="section-label">${icon('sparkle', 18)}<h2>Top Drops</h2></div>
+      <div class="drops-row" id="drops">${skeletonCards(6, 'sk-drop')}</div>
+    </section>
+  </div>`;
 
-  <section class="container section">
-    <div class="section-head"><div><span class="kicker">Collect</span><h2>Three tiers of legendary</h2></div></div>
-    <div class="tiers">
-      ${[[1, 'cosmic_bunny', 'The backbone of every collection. Big, bold and full of personality.'],
-    [2, 'shadow_wolf', 'Rare giants that shimmer with stored-up starlight.'],
-    [3, 'storm_dragon', 'The rarest pets in BloxyRolls. Crowned, glowing and unforgettable.']]
-    .map(([r, s, t]) => `<div class="tier-card tc-${rarityKey(r)}">
-        <div class="tier-art">${petSVG(s, { rarity: r })}</div>
-        <div>${rarityChip(r)}<h3>${['', 'Huge', 'Titanic', 'Gargantuan'][r]}</h3><p>${t}</p></div>
-      </div>`).join('')}
-    </div>
-  </section>
+  requestAnimationFrame(() => view.querySelectorAll('.progress-fill').forEach((f) => (f.style.width = f.dataset.w + '%')));
+  view.querySelectorAll('[data-auth]').forEach((b) => b.addEventListener('click', () => window.dispatchEvent(new CustomEvent('br-auth', { detail: b.dataset.auth }))));
+  view.querySelector('#promoDaily')?.addEventListener('click', () => document.getElementById('balanceBtn')?.click());
 
-  <section class="container section">
-    <div class="cta-band">
-      <div><h2>Start with 5,000 free gems</h2><p>Make an account to save your pets, upgrades and progress. No payment, ever.</p></div>
-      ${state.me ? '<a class="btn btn-gold btn-lg" href="#/games"><span>Jump back in</span></a>' : button('Create free account', { variant: 'gold', size: 'lg', attrs: 'id="ctaSignup"' })}
-    </div>
-  </section>`;
-
-  view.querySelector('#exploreBtn').addEventListener('click', (e) => {
-    e.preventDefault();
-    view.querySelector('#games-section').scrollIntoView({ behavior: 'smooth' });
-  });
-  view.querySelector('#ctaSignup')?.addEventListener('click', () => window.dispatchEvent(new CustomEvent('br-auth', { detail: 'register' })));
-
-  try {
-    const { drops, totals } = await api('/feed');
-    view.querySelector('#heroStats').innerHTML = `
-      <div><b>${compact(totals.players)}</b><span>Players</span></div>
-      <div><b>${compact(totals.hatched)}</b><span>Pets hatched</span></div>
-      <div><b>${compact(totals.games)}</b><span>Games played</span></div>`;
+  async function loadFeed() {
+    const { drops, wins } = await api('/feed');
+    const w = view.querySelector('#wins');
+    if (!w) return;
+    w.innerHTML = `<div class="wins-row wins-head"><span>User</span><span>Game</span><span>Bet</span><span>Multiplier</span><span>Payout</span></div>` +
+      (wins.length ? wins.map((r) => `<div class="wins-row">
+        <a class="wins-user" href="#/profile/${encodeURIComponent(r.username)}">${avatar(r.cosmetics, 32)}<span><b>${esc(r.username)}</b><small>${ago(r.createdAt)}</small></span></a>
+        <span class="wins-game">${icon(GAME_META[r.game]?.icon || 'games', 15)}${esc(gameName(r.game))}</span>
+        <span class="wins-num">${gemIcon(13)}${compact(r.bet)}</span>
+        <span class="wins-mult">×${(r.payout / r.bet).toFixed(2)}</span>
+        <span class="wins-num wins-pay">${gemIcon(13)}${compact(r.payout)}</span>
+      </div>`).join('') : '<p class="muted pad">No wins yet. Be the first!</p>');
     view.querySelector('#drops').innerHTML = drops.length ? drops.map((d) => `
       <a class="drop pr-${rarityKey(d.rarity)}" href="#/profile/${encodeURIComponent(d.username)}">
         <span class="drop-art">${petSVG(d.species, { rarity: d.rarity })}</span>
         <span class="drop-info"><b>${esc(speciesName(d.species))}</b><span class="drop-row2">${rarityChip(d.rarity)}${gems(d.value, { size: 13 })}</span><span class="drop-user">by ${esc(d.username)}</span></span>
       </a>`).join('') : '<p class="muted">No pets hatched yet. Be the first!</p>';
-  } catch { view.querySelector('#drops').innerHTML = '<p class="muted">Couldn’t load live drops.</p>'; }
+  }
+  try { await loadFeed(); } catch { view.querySelector('#wins').insertAdjacentHTML('beforeend', '<p class="muted pad">Couldn’t load recent wins.</p>'); }
+  const t = setInterval(() => loadFeed().catch(() => {}), 15000);
+  return () => clearInterval(t);
 }
 
 export { gemIcon };

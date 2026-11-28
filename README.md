@@ -61,6 +61,7 @@ public/
 
 - **Luck boost:** each losing streak gets a hidden trigger between 4 and 7 losses. Once reached, win chance is multiplied by 1.25 until the next win (`ECONOMY.pityBoost` in `catalog.js`).
 - **House edge:** games return about 97–98% on average and eggs about 85%. Gems come in through the daily reward and the low-balance refill.
+- **Live chat:** players need level 2 to post. Messages are plain text up to 200 characters, links are blocked, and posting is rate-limited. There are no moderator tools yet.
 - **The browser is never trusted:** the client sends only choices (bet, side, target). Balances, outcomes, upgrade prices, inventory and cosmetics unlocks are validated and decided by the server.
 
 ## Replacing artwork

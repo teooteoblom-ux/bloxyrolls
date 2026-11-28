@@ -79,6 +79,12 @@ CREATE TABLE IF NOT EXISTS rounds (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rounds_user ON rounds(user_id, id);
+CREATE TABLE IF NOT EXISTS chat (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;
 
 /** Resolves once the schema exists. Await before serving requests. */

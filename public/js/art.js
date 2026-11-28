@@ -160,6 +160,9 @@ const ICONS = {
   chevron: 'M6 9l6 6 6-6',
   wallet: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13.5h.01',
   sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
+  chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
+  send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
 };
@@ -167,15 +170,18 @@ export const icon = (name, size = 20) =>
   `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.star}"/></svg>`;
 
 /* ---------- game artwork ---------- */
-export function gameArt(id) {
+const TALL_X = { rush: 125, drops: 70, clash: 70, hatch: 70, mystery: 70 };
+/** Game artwork. `tall` crops it for portrait cards (Top Games). */
+export function gameArt(id, { tall = false } = {}) {
   const bg = nid('ga'), gl = nid('gl'), c1 = nid('gc');
-  const frame = (inner, from, to) => `<svg class="game-art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  const vb = tall ? `${TALL_X[id] ?? 70} -20 260 347` : '0 0 400 240';
+  const frame = (inner, from, to) => `<svg class="game-art ${tall ? 'tall' : ''}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <radialGradient id="${bg}" cx=".5" cy=".35" r=".9"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></radialGradient>
     <filter id="${gl}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <linearGradient id="${c1}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C4B5FD"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>
   </defs>
-  <rect width="400" height="240" fill="url(#${bg})"/>${inner}</svg>`;
+  <rect x="0" y="-60" width="400" height="460" fill="url(#${bg})"/>${inner}</svg>`;
   const grid = Array.from({ length: 9 }, (_, i) => `<path d="M${i * 50} 0V240M0 ${i * 30}H400" stroke="#fff" stroke-opacity=".04"/>`).join('');
   switch (id) {
     case 'rush':
@@ -183,8 +189,8 @@ export function gameArt(id) {
       <path d="M20 220 Q200 214 270 140 T370 30" fill="none" stroke="url(#${c1})" stroke-width="6" stroke-linecap="round" filter="url(#${gl})"/>
       <path d="M20 220 Q200 214 270 140 T370 30 L370 240 L20 240Z" fill="#8B5CF6" opacity=".12"/>
       <g transform="translate(352 14) rotate(35)" filter="url(#${gl})"><path d="M6 3 H30 L40 15 L18 40 L-4 15Z" fill="url(#${c1})"/><path d="M-4 15H40" stroke="#fff" stroke-opacity=".6"/></g>
-      <text x="32" y="64" font-family="Sora, sans-serif" font-weight="800" font-size="44" fill="#fff">12.48×</text>
-      <text x="34" y="90" font-family="Inter, sans-serif" font-size="14" fill="#C4B5FD" letter-spacing="2">CASH OUT</text>`, '#2A1B5C', '#0B0B12');
+      <text class="wide-only" x="32" y="64" font-family="Sora, sans-serif" font-weight="800" font-size="44" fill="#fff">12.48×</text>
+      <text class="wide-only" x="34" y="90" font-family="Inter, sans-serif" font-size="14" fill="#C4B5FD" letter-spacing="2">CASH OUT</text>`, '#2A1B5C', '#0B0B12');
     case 'drops': {
       let pegs = '';
       for (let r = 0; r < 7; r++) for (let i = 0; i <= r + 2; i++) pegs += `<circle cx="${200 + (i - (r + 2) / 2) * 34}" cy="${30 + r * 24}" r="4" fill="#fff" opacity=".8"/>`;
@@ -197,7 +203,7 @@ export function gameArt(id) {
       <g filter="url(#${gl})"><path d="M110 40 L150 100 L110 200 L70 100Z" fill="#8B5CF6"/><path d="M110 40 L150 100 L110 120 L70 100Z" fill="#C4B5FD" opacity=".7"/></g>
       <g filter="url(#${gl})"><path d="M290 40 L330 100 L290 200 L250 100Z" fill="#3B82F6"/><path d="M290 40 L330 100 L290 120 L250 100Z" fill="#93C5FD" opacity=".7"/></g>
       <path d="M170 110 L196 96 L188 118 L232 104" stroke="#FACC15" stroke-width="5" fill="none" stroke-linejoin="round" filter="url(#${gl})"/>
-      <text x="200" y="224" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="20" fill="#fff" opacity=".9">VS</text>`, '#221446', '#0B0B12');
+      <text class="wide-only" x="200" y="224" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="20" fill="#fff" opacity=".9">VS</text>`, '#221446', '#0B0B12');
     case 'hatch':
       return frame(`
       <ellipse cx="200" cy="206" rx="120" ry="14" fill="#000" opacity=".35"/>

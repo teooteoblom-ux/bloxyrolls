@@ -37,6 +37,8 @@ function clientIp(req) {
 const authLimit = limiter(10, 10 * 60_000);   // per IP: 10 auth attempts / 10 min
 const actionLimit = limiter(150, 60_000);     // per user: 150 actions / min
 const readLimit = limiter(300, 60_000);       // per IP: 300 reads / min
+const chatBurst = limiter(1, 2_500);          // per user: 1 message / 2.5 s
+const chatMinute = limiter(12, 60_000);       // per user: 12 messages / min
 
 /* ---------- tiny router ---------- */
 const routes = [];
@@ -259,15 +261,56 @@ route('GET', '/api/leaderboard', async (ctx) => {
 
 route('GET', '/api/feed', async (ctx) => {
   readLimit('r' + ctx.ip);
-  const [drops, totals, hatched] = await Promise.all([
+  const [drops, totals, hatched, wins] = await Promise.all([
     db.all(`SELECT p.species, p.rarity, p.level, p.value, p.created_at, u.username
             FROM pets p JOIN users u ON u.id = p.user_id
             ORDER BY p.rarity DESC, p.id DESC LIMIT 12`),
     db.one(`SELECT COUNT(*) AS players, COALESCE(SUM(gems_earned),0) AS earned,
                    COALESCE(SUM(games_played),0) AS games FROM users`),
     db.one('SELECT COUNT(*) AS n FROM pets'),
+    db.all(`SELECT r.game, r.bet, r.payout, r.created_at, u.username, u.avatar_species, u.avatar_color, u.aura
+            FROM rounds r JOIN users u ON u.id = r.user_id
+            WHERE r.payout > r.bet ORDER BY r.id DESC LIMIT 10`),
   ]);
-  return { drops, totals: { ...totals, hatched: hatched.n } };
+  return {
+    drops, totals: { ...totals, hatched: hatched.n },
+    wins: wins.map((w) => ({ game: w.game, bet: w.bet, payout: w.payout, createdAt: w.created_at, username: w.username,
+      cosmetics: { avatarSpecies: w.avatar_species, avatarColor: w.avatar_color, aura: w.aura } })),
+  };
+});
+
+/* ---------- live chat ---------- */
+const seen = new Map(); // visitor key -> last poll time, for the "online" count
+setInterval(() => { const t = Date.now() - 60_000; for (const [k, v] of seen) if (v < t) seen.delete(k); }, 30_000).unref();
+const URL_RE = /(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|gg|io|xyz|me|co|ly|ru|tk)\b)/i;
+
+route('GET', '/api/chat', async (ctx) => {
+  readLimit('r' + ctx.ip);
+  seen.set(ctx.user ? 'u' + ctx.user.id : 'i' + ctx.ip, Date.now());
+  const after = Math.max(0, Number.parseInt(ctx.query.get('after') || '0', 10) || 0);
+  const rows = await db.all(`SELECT c.id, c.body, c.created_at, u.username, u.xp, u.avatar_species, u.avatar_color, u.aura
+                             FROM chat c JOIN users u ON u.id = c.user_id
+                             WHERE c.id > ? ORDER BY c.id DESC LIMIT 50`, after);
+  return {
+    online: seen.size,
+    messages: rows.reverse().map((r) => ({ id: r.id, body: r.body, createdAt: r.created_at, username: r.username,
+      level: levelFromXp(r.xp), cosmetics: { avatarSpecies: r.avatar_species, avatarColor: r.avatar_color, aura: r.aura } })),
+  };
+});
+
+route('POST', '/api/chat', async (ctx) => {
+  const u = requireUser(ctx);
+  let body = str(ctx.body.body, 'Message').replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!body) throw new HttpError(400, 'Type a message first.');
+  if (body.length > 200) throw new HttpError(400, 'Messages can be up to 200 characters.');
+  if (URL_RE.test(body)) throw new HttpError(400, 'Links aren’t allowed in chat.');
+  if (levelFromXp(u.xp) < 2) throw new HttpError(403, 'Reach level 2 to chat. Play a few games first!');
+  chatBurst('c' + u.id);
+  chatMinute('m' + u.id);
+  const { lastInsertRowid } = await db.run('INSERT INTO chat (user_id, body, created_at) VALUES (?, ?, ?)', u.id, body, Date.now());
+  // keep the table small
+  if (lastInsertRowid % 100 === 0) await db.run('DELETE FROM chat WHERE id <= ?', lastInsertRowid - 500);
+  return { id: lastInsertRowid };
 });
 
 /* ---------- HTTP plumbing ---------- */
