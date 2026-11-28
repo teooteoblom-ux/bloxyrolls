@@ -3,14 +3,14 @@ import { readFile, stat } from 'node:fs/promises';
 import { join, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { db, tx, one, all, run } from './db.js';
+import { db, tx, ready, close, isRemote } from './db.js';
 import { HttpError, limiter, randInt } from './util.js';
 import {
   ECONOMY, UPGRADES, upgradeCost, BANNERS, AVATAR_COLORS, AURAS, ACHIEVEMENTS, publicCatalog,
 } from './catalog.js';
 import {
   privateUser, publicProfile, userById, userByName, upgradeLevels, capacityOf, levelFromXp,
-  statsOf, achievementsOf, dailyAmount, validSpecies,
+  statsOf, achievementsOf, dailyAmount, validSpecies, petCount,
 } from './players.js';
 import { playGame } from './games.js';
 import {
@@ -65,79 +65,82 @@ route('POST', '/api/auth/register', async (ctx) => {
   const password = str(ctx.body.password, 'Password');
   if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Usernames are 3–16 letters, numbers or underscores.');
   if (password.length < 8 || password.length > 128) throw new HttpError(400, 'Passwords need 8–128 characters.');
-  if (userByName(username)) throw new HttpError(409, 'That username is taken.');
+  if (await userByName(db, username)) throw new HttpError(409, 'That username is taken.');
   const hash = await hashPassword(password);
-  const id = tx(() => {
-    if (userByName(username)) throw new HttpError(409, 'That username is taken.');
-    const r = run(`INSERT INTO users (username, pass_hash, created_at, gems, pity_threshold, avatar_color)
-                   VALUES (?, ?, ?, ?, ?, ?)`, username, hash, Date.now(), ECONOMY.startGems,
-    randInt(ECONOMY.pityMin, ECONOMY.pityMax), AVATAR_COLORS[randInt(0, 3)]);
-    return Number(r.lastInsertRowid);
+  return tx(async (q) => {
+    if (await userByName(q, username)) throw new HttpError(409, 'That username is taken.');
+    const { lastInsertRowid: id } = await q.run(
+      `INSERT INTO users (username, pass_hash, created_at, gems, pity_threshold, avatar_color)
+       VALUES (?, ?, ?, ?, ?, ?)`, username, hash, Date.now(), ECONOMY.startGems,
+      randInt(ECONOMY.pityMin, ECONOMY.pityMax), AVATAR_COLORS[randInt(0, 3)]);
+    ctx.setCookie(await createSession(q, id));
+    return { me: await privateUser(q, await userById(q, id)) };
   });
-  ctx.setCookie(createSession(id));
-  return { me: privateUser(userById(id)) };
 });
 
 route('POST', '/api/auth/login', async (ctx) => {
   authLimit('a' + ctx.ip);
   const username = str(ctx.body.username, 'Username').trim();
   const password = str(ctx.body.password, 'Password');
-  const u = userByName(username);
+  const u = await userByName(db, username);
   // verify against a dummy hash when the user doesn't exist, to keep timing similar
   const ok = await verifyPassword(password, u?.pass_hash ?? 's1$AAAAAAAAAAAAAAAAAAAAAA==$' + 'A'.repeat(86));
   if (!u || !ok || u.is_bot) throw new HttpError(401, 'Wrong username or password.');
-  ctx.setCookie(createSession(u.id));
-  return { me: privateUser(u) };
+  ctx.setCookie(await createSession(db, u.id));
+  return { me: await privateUser(db, u) };
 });
 
-route('POST', '/api/auth/logout', (ctx) => {
-  destroySession(ctx.token);
+route('POST', '/api/auth/logout', async (ctx) => {
+  await destroySession(ctx.token);
   ctx.clearCookie();
   return { ok: true };
 });
 
-route('GET', '/api/me', (ctx) => ({ me: ctx.user ? privateUser(ctx.user) : null }));
+route('GET', '/api/me', async (ctx) => ({ me: ctx.user ? await privateUser(db, ctx.user) : null }));
 route('GET', '/api/catalog', () => publicCatalog());
 
 /* ---------- wallet ---------- */
 route('POST', '/api/wallet/daily', (ctx) => {
   const u0 = requireUser(ctx);
-  return tx(() => {
-    const u = userById(u0.id);
+  return tx(async (q) => {
+    const u = await userById(q, u0.id);
     const t = Date.now();
     if (t < u.last_daily + ECONOMY.dailyCooldownMs) throw new HttpError(400, 'Your daily gems are not ready yet.');
     const amount = dailyAmount(u);
-    run('UPDATE users SET gems = gems + ?, last_daily = ? WHERE id = ?', amount, t, u.id);
-    return { amount, me: privateUser(userById(u.id)) };
+    await q.run('UPDATE users SET gems = gems + ?, last_daily = ? WHERE id = ?', amount, t, u.id);
+    return { amount, me: await privateUser(q, await userById(q, u.id)) };
   });
 });
 
 route('POST', '/api/wallet/refill', (ctx) => {
   const u0 = requireUser(ctx);
-  return tx(() => {
-    const u = userById(u0.id);
+  return tx(async (q) => {
+    const u = await userById(q, u0.id);
     const t = Date.now();
     if (u.gems >= ECONOMY.refillBelow) throw new HttpError(400, `Refills are for balances under ${ECONOMY.refillBelow} gems.`);
     if (t < u.last_refill + ECONOMY.refillCooldownMs) throw new HttpError(400, 'Refill is cooling down.');
-    run('UPDATE users SET gems = gems + ?, last_refill = ? WHERE id = ?', ECONOMY.refillAmount, t, u.id);
-    return { amount: ECONOMY.refillAmount, me: privateUser(userById(u.id)) };
+    await q.run('UPDATE users SET gems = gems + ?, last_refill = ? WHERE id = ?', ECONOMY.refillAmount, t, u.id);
+    return { amount: ECONOMY.refillAmount, me: await privateUser(q, await userById(q, u.id)) };
   });
 });
 
 /* ---------- games ---------- */
 route('POST', '/api/games/:id', (ctx) => {
   const u0 = requireUser(ctx);
-  return tx(() => {
-    const result = playGame(userById(u0.id), ctx.params.id, ctx.body);
-    return { result, me: privateUser(userById(u0.id)) };
+  return tx(async (q) => {
+    const result = await playGame(q, await userById(q, u0.id), ctx.params.id, ctx.body);
+    return { result, me: await privateUser(q, await userById(q, u0.id)) };
   });
 });
 
 /* ---------- inventory ---------- */
-route('GET', '/api/inventory', (ctx) => {
+route('GET', '/api/inventory', async (ctx) => {
   const u = requireUser(ctx);
-  const pets = all('SELECT id, species, rarity, level, value, created_at FROM pets WHERE user_id = ? ORDER BY id DESC', u.id);
-  return { pets, capacity: capacityOf(upgradeLevels(u.id)) };
+  const [pets, ups] = await Promise.all([
+    db.all('SELECT id, species, rarity, level, value, created_at FROM pets WHERE user_id = ? ORDER BY id DESC', u.id),
+    upgradeLevels(db, u.id),
+  ]);
+  return { pets, capacity: capacityOf(ups) };
 });
 
 route('POST', '/api/inventory/sell', (ctx) => {
@@ -146,16 +149,17 @@ route('POST', '/api/inventory/sell', (ctx) => {
   if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every(Number.isInteger)) {
     throw new HttpError(400, 'Choose which pets to sell.');
   }
-  return tx(() => {
+  return tx(async (q) => {
     let total = 0;
-    for (const id of new Set(ids)) {
-      const p = one('SELECT value FROM pets WHERE id = ? AND user_id = ?', id, u0.id);
+    const unique = [...new Set(ids)];
+    for (const id of unique) {
+      const p = await q.one('SELECT value FROM pets WHERE id = ? AND user_id = ?', id, u0.id);
       if (!p) throw new HttpError(404, 'One of those pets is not in your inventory.');
-      run('DELETE FROM pets WHERE id = ?', id);
+      await q.run('DELETE FROM pets WHERE id = ?', id);
       total += p.value;
     }
-    run('UPDATE users SET gems = gems + ? WHERE id = ?', total, u0.id);
-    return { sold: ids.length, total, me: privateUser(userById(u0.id)) };
+    await q.run('UPDATE users SET gems = gems + ? WHERE id = ?', total, u0.id);
+    return { sold: unique.length, total, me: await privateUser(q, await userById(q, u0.id)) };
   });
 });
 
@@ -164,37 +168,37 @@ route('POST', '/api/upgrades/:key', (ctx) => {
   const u0 = requireUser(ctx);
   const up = UPGRADES.find((x) => x.key === ctx.params.key);
   if (!up) throw new HttpError(404, 'Unknown upgrade.');
-  return tx(() => {
-    const u = userById(u0.id);
-    const level = upgradeLevels(u.id)[up.key];
+  return tx(async (q) => {
+    const u = await userById(q, u0.id);
+    const level = (await upgradeLevels(q, u.id))[up.key];
     if (level >= up.max) throw new HttpError(400, 'That upgrade is already maxed.');
     const cost = upgradeCost(up, level);
     // the client states the price it showed the player; refuse if it no longer matches
     if (ctx.body.expectedCost !== cost) throw new HttpError(409, 'The price changed. Please review it and confirm again.');
     if (u.gems < cost) throw new HttpError(400, 'Not enough gems for this upgrade.');
-    run('UPDATE users SET gems = gems - ? WHERE id = ?', cost, u.id);
-    run(`INSERT INTO upgrades (user_id, key, level) VALUES (?, ?, 1)
+    await q.run('UPDATE users SET gems = gems - ? WHERE id = ?', cost, u.id);
+    await q.run(`INSERT INTO upgrades (user_id, key, level) VALUES (?, ?, 1)
          ON CONFLICT(user_id, key) DO UPDATE SET level = level + 1`, u.id, up.key);
-    return { key: up.key, level: level + 1, cost, me: privateUser(userById(u.id)) };
+    return { key: up.key, level: level + 1, cost, me: await privateUser(q, await userById(q, u.id)) };
   });
 });
 
 /* ---------- profiles ---------- */
-route('GET', '/api/profile/:name', (ctx) => {
+route('GET', '/api/profile/:name', async (ctx) => {
   readLimit('r' + ctx.ip);
-  const u = userByName(decodeURIComponent(ctx.params.name));
+  const u = await userByName(db, decodeURIComponent(ctx.params.name));
   if (!u) throw new HttpError(404, 'Player not found.');
-  return { profile: publicProfile(u) };
+  return { profile: await publicProfile(db, u) };
 });
 
 route('POST', '/api/profile', (ctx) => {
   const u0 = requireUser(ctx);
-  return tx(() => {
-    const u = userById(u0.id);
+  return tx(async (q) => {
+    const u = await userById(q, u0.id);
     const b = ctx.body;
     const level = levelFromXp(u.xp);
-    const ups = upgradeLevels(u.id);
-    const unlocked = achievementsOf(statsOf(u, ups));
+    const ups = await upgradeLevels(q, u.id);
+    const unlocked = achievementsOf(statsOf(u, ups, await petCount(q, u.id)));
     const next = {
       banner: u.banner, badge: u.badge, aura: u.aura, avatar_species: u.avatar_species,
       avatar_color: u.avatar_color, bio: u.bio,
@@ -219,7 +223,7 @@ route('POST', '/api/profile', (ctx) => {
     if (b.avatarSpecies !== undefined) {
       if (!validSpecies(b.avatarSpecies)) throw new HttpError(400, 'Unknown pet.');
       const owns = b.avatarSpecies === 'nebula_cat' ||
-        one('SELECT 1 FROM pets WHERE user_id = ? AND species = ? LIMIT 1', u.id, b.avatarSpecies);
+        await q.one('SELECT 1 AS ok FROM pets WHERE user_id = ? AND species = ? LIMIT 1', u.id, b.avatarSpecies);
       if (!owns) throw new HttpError(403, 'Hatch that pet first to use it as your avatar.');
       next.avatar_species = b.avatarSpecies;
     }
@@ -231,17 +235,17 @@ route('POST', '/api/profile', (ctx) => {
       if (typeof b.bio !== 'string' || b.bio.length > 120) throw new HttpError(400, 'Bios can be up to 120 characters.');
       next.bio = b.bio.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
     }
-    run(`UPDATE users SET banner = ?, badge = ?, aura = ?, avatar_species = ?, avatar_color = ?, bio = ?
+    await q.run(`UPDATE users SET banner = ?, badge = ?, aura = ?, avatar_species = ?, avatar_color = ?, bio = ?
          WHERE id = ?`, next.banner, next.badge, next.aura, next.avatar_species, next.avatar_color, next.bio, u.id);
-    return { me: privateUser(userById(u.id)) };
+    return { me: await privateUser(q, await userById(q, u.id)) };
   });
 });
 
 /* ---------- community ---------- */
-route('GET', '/api/leaderboard', (ctx) => {
+route('GET', '/api/leaderboard', async (ctx) => {
   readLimit('r' + ctx.ip);
   const by = ctx.query.get('by') === 'games' ? 'games_played' : 'gems_earned';
-  const rows = all(`SELECT u.username, u.xp, u.gems_earned, u.games_played, u.best_rarity, u.avatar_species,
+  const rows = await db.all(`SELECT u.username, u.xp, u.gems_earned, u.games_played, u.best_rarity, u.avatar_species,
                            u.avatar_color, u.aura, u.is_bot
                     FROM users u ORDER BY ${by} DESC, u.id ASC LIMIT 50`);
   return {
@@ -253,15 +257,17 @@ route('GET', '/api/leaderboard', (ctx) => {
   };
 });
 
-route('GET', '/api/feed', (ctx) => {
+route('GET', '/api/feed', async (ctx) => {
   readLimit('r' + ctx.ip);
-  const drops = all(`SELECT p.species, p.rarity, p.level, p.value, p.created_at, u.username
-                     FROM pets p JOIN users u ON u.id = p.user_id
-                     ORDER BY p.rarity DESC, p.id DESC LIMIT 12`);
-  const totals = one(`SELECT COUNT(*) AS players, COALESCE(SUM(gems_earned),0) AS earned,
-                             COALESCE(SUM(games_played),0) AS games FROM users`);
-  const hatched = one('SELECT COUNT(*) AS n FROM pets').n;
-  return { drops, totals: { ...totals, hatched } };
+  const [drops, totals, hatched] = await Promise.all([
+    db.all(`SELECT p.species, p.rarity, p.level, p.value, p.created_at, u.username
+            FROM pets p JOIN users u ON u.id = p.user_id
+            ORDER BY p.rarity DESC, p.id DESC LIMIT 12`),
+    db.one(`SELECT COUNT(*) AS players, COALESCE(SUM(gems_earned),0) AS earned,
+                   COALESCE(SUM(games_played),0) AS games FROM users`),
+    db.one('SELECT COUNT(*) AS n FROM pets'),
+  ]);
+  return { drops, totals: { ...totals, hatched: hatched.n } };
 });
 
 /* ---------- HTTP plumbing ---------- */
@@ -340,7 +346,7 @@ const server = createServer(async (req, res) => {
     const secure = SECURE_COOKIES || req.headers['x-forwarded-proto'] === 'https';
     const ctx = {
       ip, params, query: url.searchParams, token,
-      user: token ? sessionUser(token) : null,
+      user: token ? await sessionUser(token) : null,
       body: req.method === 'GET' ? {} : await readJson(req),
       setCookie: (v) => cookies.push(cookieHeader(v, { secure, maxAgeMs: SESSION_MS })),
       clearCookie: () => cookies.push(cookieHeader('', { secure, maxAgeMs: 0 })),
@@ -359,5 +365,6 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`BloxyRolls running on http://localhost:${PORT}`));
-process.on('SIGINT', () => { db.close(); process.exit(0); });
+await ready;
+server.listen(PORT, () => console.log(`BloxyRolls running on http://localhost:${PORT} (${isRemote ? 'Turso database' : 'local database file'})`));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { close(); process.exit(0); });

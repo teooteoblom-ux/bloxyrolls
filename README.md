@@ -4,29 +4,38 @@ A free-to-play gaming platform built on **virtual gems only**. Gems and pets are
 
 ## Run it
 
-Requires Node.js 22.5 or newer. There are no npm dependencies; it uses Node's built-in HTTP server and SQLite.
+Requires Node.js 22.5 or newer. The only dependency is `@libsql/client` (SQLite / Turso).
 
 ```bash
+npm install        # once
 npm start          # http://localhost:3000  (PORT=8080 npm start to change)
 npm run seed       # optional: adds labelled DEMO players to the leaderboard
 npm test           # economy + validation tests
 ```
 
 Behind HTTPS in production, set `COOKIE_SECURE=1` (or have your proxy send `X-Forwarded-Proto: https`).
-The database lives in `data/bloxyrolls.db` (override with `DB_PATH`).
+Locally the database lives in `data/bloxyrolls.db` (override with `DB_PATH`). Online it uses Turso (see below).
 
-## Put it online (Render)
+## Put it online for free (Render + Turso)
 
-The repo includes `render.yaml`, so Render can set everything up:
+The site runs on Render's free plan. Player data is stored in a free [Turso](https://turso.tech) database, so restarts and redeploys don't erase it. Free Render sites sleep after about 15 minutes without visitors, and the next visit takes 30–60 seconds to wake them.
 
-1. Sign up at [render.com](https://render.com) (signing in with GitHub is easiest).
-2. In the dashboard choose **New → Blueprint** and pick the `bloxyrolls` repository. Give Render access to it if asked.
-3. Review the plan (Starter, about $7/month plus about $0.25/month for the 1 GB disk) and click **Apply**.
-4. After a few minutes you'll get a public `https://bloxyrolls-xxxx.onrender.com` link. Every push to `main` redeploys automatically.
+**1. Create the database (Turso)**
+1. Sign up at [turso.tech](https://turso.tech) (GitHub sign-in works).
+2. Create a database named `bloxyrolls`. Choose the location closest to Render's Oregon region (AWS us-west-2 / Oregon) if it's offered.
+3. On the database page, copy the **URL** (it starts with `libsql://`).
+4. Create a **token** for the database and copy it. Treat it like a password: don't share it or commit it.
 
-Player data lives on the persistent disk at `/var/data`. Optional: run `npm run seed` from Render's **Shell** tab to add DEMO players.
+**2. Create the site (Render)**
+1. Sign up at [render.com](https://render.com) with GitHub.
+2. Choose **New → Blueprint**, then pick the `bloxyrolls` repository. Give Render access to it if asked.
+3. When Render asks for the values, paste the URL into `TURSO_DATABASE_URL` and the token into `TURSO_AUTH_TOKEN`.
+4. Click **Apply**. After a few minutes you'll get a public `https://bloxyrolls-xxxx.onrender.com` link. Every push to `main` redeploys automatically.
 
-Hosting elsewhere works too: run `npm start` with `PORT`, `DB_PATH` (on persistent storage), `COOKIE_SECURE=1` and `TRUST_PROXY=1` when behind HTTPS and a reverse proxy.
+The server creates its tables on first start. Optional: to add DEMO players, run this once from your own computer:
+`TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npm run seed`
+
+**Other hosts:** run `npm ci && npm start` with `PORT`, `COOKIE_SECURE=1`, `TRUST_PROXY=1` (behind HTTPS and a reverse proxy) and the two Turso variables. Without Turso variables it uses a local file (`data/bloxyrolls.db`, or `DB_PATH`), which needs persistent storage.
 
 ## Structure
 
@@ -34,7 +43,7 @@ Hosting elsewhere works too: run `npm start` with `PORT`, `DB_PATH` (on persiste
 server/
   index.js     HTTP server, routes, security headers, rate limits, static files
   auth.js      scrypt password hashing, session tokens (stored hashed), cookies
-  db.js        SQLite schema + transaction helper
+  db.js        libSQL/Turso connection, schema, transaction helper
   catalog.js   pets, eggs, upgrades, cosmetics, achievements, game tables (edit values here)
   games.js     all game outcomes; decided server-side inside a DB transaction
   players.js   levels, stats, achievements, round settlement, luck boost

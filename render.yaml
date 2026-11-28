@@ -1,24 +1,24 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
 # Deploy: Render dashboard → New → Blueprint → pick this repository.
+# Player data lives in a free Turso database, so the free Render plan doesn't lose it on restarts.
 services:
   - type: web
     name: bloxyrolls
     runtime: node
-    plan: starter            # a persistent disk needs a paid plan; free plans lose all player data on restart
-    buildCommand: npm install
+    plan: free               # free instances sleep after ~15 min idle; the next visit takes ~30–60 s to wake
+    region: oregon           # create the Turso database in the closest location (AWS us-west-2 / Oregon)
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/me
     autoDeploy: true         # every push to main redeploys the site
     envVars:
       - key: NODE_VERSION
         value: 22.12.0
-      - key: DB_PATH
-        value: /var/data/bloxyrolls.db
       - key: COOKIE_SECURE
         value: "1"
       - key: TRUST_PROXY
         value: "1"
-    disk:
-      name: bloxyrolls-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: TURSO_DATABASE_URL   # libsql://<db-name>-<org>.turso.io  (Render asks you for it)
+        sync: false
+      - key: TURSO_AUTH_TOKEN     # database token from Turso (Render asks you for it; keep it secret)
+        sync: false

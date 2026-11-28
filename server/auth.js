@@ -1,6 +1,6 @@
 import { scrypt, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { one, run } from './db.js';
+import { db } from './db.js';
 
 const scryptAsync = promisify(scrypt);
 const PARAMS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -23,14 +23,14 @@ export async function verifyPassword(pw, stored) {
 
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 
-export function createSession(userId) {
+export async function createSession(q, userId) {
   const token = randomBytes(32).toString('base64url');
-  run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha(token), userId, Date.now() + SESSION_MS);
+  await q.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha(token), userId, Date.now() + SESSION_MS);
   return token;
 }
 
-export function destroySession(token) {
-  if (token) run('DELETE FROM sessions WHERE token_hash = ?', sha(token));
+export async function destroySession(token) {
+  if (token) await db.run('DELETE FROM sessions WHERE token_hash = ?', sha(token));
 }
 
 export function parseCookies(header = '') {
@@ -42,10 +42,10 @@ export function parseCookies(header = '') {
   return out;
 }
 
-export function sessionUser(token) {
+export async function sessionUser(token) {
   if (!token) return null;
-  return one(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-              WHERE s.token_hash = ? AND s.expires_at > ?`, sha(token), Date.now()) || null;
+  return (await db.one(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+              WHERE s.token_hash = ? AND s.expires_at > ?`, sha(token), Date.now())) || null;
 }
 
 export function cookieHeader(value, { secure, maxAgeMs }) {
@@ -56,4 +56,4 @@ export function cookieHeader(value, { secure, maxAgeMs }) {
 }
 
 // prune expired sessions hourly
-setInterval(() => run('DELETE FROM sessions WHERE expires_at < ?', Date.now()), 3600_000).unref();
+setInterval(() => db.run('DELETE FROM sessions WHERE expires_at < ?', Date.now()).catch(() => {}), 3600_000).unref();
