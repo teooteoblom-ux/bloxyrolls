@@ -9,6 +9,7 @@ import upgrades from './pages/upgrades.js';
 import inventory from './pages/inventory.js';
 import leaderboard from './pages/leaderboard.js';
 import profile from './pages/profile.js';
+import { openInventoryModal } from './pages/inventory.js';
 
 /* ---------- navigation ---------- */
 const LINKS = [
@@ -41,13 +42,17 @@ function renderNavRight() {
   const r = document.getElementById('navRight');
   const me = state.me;
   r.innerHTML = me
-    ? `<button class="balance" id="balanceBtn" title="Gem wallet">${gemIcon(20)}<span class="gems-n" id="navGems" data-value="${me.gems}">${fmt(me.gems)}</span><span class="balance-plus">${icon('gift', 14)}</span></button>
+    ? `<div class="wallet-group">
+         <button class="balance" id="balanceBtn" title="Daily gems and refills">${gemIcon(18)}<span class="gems-n" id="navGems" data-value="${me.gems}">${fmt(me.gems)}</span><span class="balance-chev">${icon('chevron', 14)}</span></button>
+         <button class="wallet-btn" id="walletBtn" title="Your pets and gems">${icon('wallet', 17)}<span>Wallet</span></button>
+       </div>
        <a class="nav-avatar" href="#/profile/${encodeURIComponent(me.username)}" title="Your profile">${avatar(me.cosmetics, 38)}</a>
        <button class="icon-btn" id="settingsBtn" aria-label="Settings">${icon('settings', 20)}</button>`
     : `${button('Log in', { variant: 'ghost', size: 'sm', attrs: 'id="loginBtn"' })}
        ${button('Sign up', { variant: 'primary', size: 'sm', attrs: 'id="signupBtn"' })}
        <button class="icon-btn" id="settingsBtn" aria-label="Settings">${icon('settings', 20)}</button>`;
   r.querySelector('#balanceBtn')?.addEventListener('click', openWallet);
+  r.querySelector('#walletBtn')?.addEventListener('click', openInventoryModal);
   r.querySelector('#loginBtn')?.addEventListener('click', () => openAuth('login'));
   r.querySelector('#signupBtn')?.addEventListener('click', () => openAuth('register'));
   r.querySelector('#settingsBtn').addEventListener('click', openSettings);
@@ -59,7 +64,7 @@ subscribe((me, prev) => {
     const g = document.getElementById('navGems');
     countTo(g, me.gems);
     if (me.gems !== prev.gems) {
-      const b = document.getElementById('balanceBtn');
+      const b = document.querySelector('.wallet-group');
       b.classList.remove('bump-up', 'bump-down');
       void b.offsetWidth;
       b.classList.add(me.gems > prev.gems ? 'bump-up' : 'bump-down');
